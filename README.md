@@ -1,13 +1,13 @@
-# 📚 StudyFlow – Sistema de Gestão de Estudos
+#  StudyFlow – Sistema de Gestão de Estudos
 
 O **StudyFlow** é uma plataforma que ajuda estudantes a organizar a rotina de estudos, acompanhar o desempenho e se preparar melhor para provas. Ele atende dois públicos:
 
 - **Estudantes do ensino regular**, que precisam controlar matérias, notas, trabalhos e prazos.
 - **Vestibulandos**, que precisam acompanhar simulados, redações, conteúdos e a contagem regressiva até a prova.
 
-> 🚧 Projeto em desenvolvimento.
+>  Projeto em desenvolvimento.
 
-## ✨ Funcionalidades
+##  Funcionalidades
 
 ### Fase 1 – MVP
 
@@ -32,7 +32,7 @@ O **StudyFlow** é uma plataforma que ajuda estudantes a organizar a rotina de e
 - [ ] Aluno envia um arquivo da matéria (ex: PDF)
 - [ ] O sistema gera resumo, flashcards e questões de múltipla escolha (a–e)
 
-## 🛠️ Tecnologias
+##  Tecnologias
 
 | Camada | Tecnologia |
 |---|---|
@@ -43,18 +43,18 @@ O **StudyFlow** é uma plataforma que ajuda estudantes a organizar a rotina de e
 | Testes | Vitest + Supertest |
 | Versionamento | Git + GitHub |
 
-## 🏗️ Arquitetura
+##  Arquitetura
 
 ```
 Front-end (React)  ──HTTP/JSON──▶  Back-end (API Express)  ──SQL──▶  Banco de dados
 ```
 
-## 💡 Backlog de ideias
+##  Backlog de ideias
 
 Ideias novas entram aqui e só são desenvolvidas depois que o MVP estiver pronto.
 
 - (vazio por enquanto)
 
-## 🚀 Como executar
+##  Como executar
 
 Em breve.
