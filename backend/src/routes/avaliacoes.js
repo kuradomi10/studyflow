@@ -38,7 +38,8 @@ function validarAvaliacao(corpo) {
   if (!ehNumero(valor_maximo) || valor_maximo <= 0) {
     return { erro: 'O valor máximo deve ser um número maior que zero.' };
   }
-  if (!ehNumero(valor_obtido) || valor_obtido < 0 || valor_obtido > valor_maximo) {
+  if (!ehNumero(valor_obtido)) return { erro: 'O valor obtido deve ser um número.' };
+  if (valor_obtido < 0 || valor_obtido > valor_maximo) {
     return { erro: 'O valor obtido deve estar entre 0 e o valor máximo.' };
   }
   if (!ehNumero(peso) || peso <= 0) return { erro: 'O peso deve ser um número maior que zero.' };
