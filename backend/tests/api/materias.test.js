@@ -26,6 +26,9 @@ describe('CRUD de matérias', () => {
     const renomeada = await api().put(`/materias/${id}`).set(ana.auth).send({ nome: 'História do Brasil' });
     expect(renomeada.body.nome).toBe('História do Brasil');
 
+    const uma = await api().get(`/materias/${id}`).set(ana.auth).expect(200);
+    expect(uma.body).toEqual({ id, nome: 'História do Brasil' });
+
     await api().delete(`/materias/${id}`).set(ana.auth).expect(204);
     await api().delete(`/materias/${id}`).set(ana.auth).expect(404);
   });
@@ -54,6 +57,7 @@ describe('isolamento entre usuários', () => {
     const listaBruno = await api().get('/materias').set(bruno.auth);
     expect(listaBruno.body.find((m) => m.id === id)).toBeUndefined();
 
+    await api().get(`/materias/${id}`).set(bruno.auth).expect(404);
     await api().put(`/materias/${id}`).set(bruno.auth).send({ nome: 'hackeado' }).expect(404);
     await api().delete(`/materias/${id}`).set(bruno.auth).expect(404);
 

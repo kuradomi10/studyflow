@@ -20,6 +20,8 @@ export class ErroApi extends Error {
   }
 }
 
+export const EVENTO_SESSAO_EXPIRADA = 'studyflow:sessao-expirada';
+
 const SEM_CONEXAO = 'Não foi possível conectar ao servidor. Verifique se a API está ligada.';
 
 // Exemplo: await chamarApi('/materias', { metodo: 'POST', corpo: { nome: 'Química' } })
@@ -45,6 +47,13 @@ export async function chamarApi(caminho, { metodo = 'GET', corpo } = {}) {
   if (resposta.status === 204) return null; // sucesso sem conteúdo (ex: DELETE)
 
   const dados = await resposta.json().catch(() => null);
+
+  // 401 com token salvo = a sessão venceu (o token dura 1 dia).
+  // Apaga o token e avisa o app, que volta para a tela de login.
+  if (resposta.status === 401 && token) {
+    apagarToken();
+    window.dispatchEvent(new Event(EVENTO_SESSAO_EXPIRADA));
+  }
 
   if (!resposta.ok) {
     // Sem corpo JSON num erro 5xx = o proxy não alcançou a API

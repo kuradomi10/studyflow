@@ -28,6 +28,15 @@ router.get('/', (req, res) => {
   res.json(materias);
 });
 
+// GET /materias/:id  →  uma matéria só (usada pela tela de detalhes)
+router.get('/:id', (req, res) => {
+  const materia = buscarMateriaDoUsuario(Number(req.params.id), req.usuario.id);
+  if (!materia) {
+    return res.status(404).json({ erro: 'Matéria não encontrada.' });
+  }
+  res.json(materia);
+});
+
 // POST /materias  { nome }
 router.post('/', (req, res) => {
   const nome = req.body?.nome;

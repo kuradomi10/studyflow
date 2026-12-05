@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>StudyFlow · Prévia das telas</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3/dist/tabler-icons.min.css" />
+<style>
+  :root {
+    --surface-1: #f5f6fb; --surface-2: #ffffff; --bg-neutral: #eef0f6;
+    --text-primary: #1f2333; --text-secondary: #5f6478; --text-muted: #8a8fa3;
+    --border: #e2e4ee; --border-strong: #c9ccd9;
+    --accent: #4f46e5; --bg-accent: #ecebfd; --text-accent: #4338ca;
+    --success: #16a34a; --bg-success: #e8f6ee; --text-success: #15803d;
+    --danger: #dc2626; --bg-danger: #fdecec; --text-danger: #b42318;
+    --warning: #d97706; --bg-warning: #fdf3e3; --text-warning: #a35a04;
+    --pro: #7c3aed; --bg-violet: #f1ebfe; --text-violet: #6d28d9;
+    --bg-aqua: #e4f6f4; --text-aqua: #0f766e; --bg-orange: #fdeee3; --text-orange: #c2410c;
+    --radius: 8px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: var(--text-primary); background: var(--surface-1); line-height: 1.5; }
+  h1 { font-size: 22px; font-weight: 600; margin: 0 0 4px; }
+  h2 { font-size: 15px; font-weight: 600; margin: 32px 0 10px; color: var(--text-secondary); }
+  .intro { color: var(--text-secondary); margin: 0 0 8px; }
+  .card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+  .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+  .pill { font-size: 11px; padding: 2px 8px; border-radius: var(--radius); }
+  .muted { color: var(--text-muted); }
+  .sec { color: var(--text-secondary); }
+  .bar { height: 8px; background: var(--bg-neutral); border-radius: 4px; }
+  .bar > div { height: 8px; border-radius: 4px; }
+  button { font: inherit; font-weight: 600; border: none; border-radius: var(--radius); padding: 7px 14px; background: var(--accent); color: #fff; cursor: pointer; }
+  .wrap { max-width: 980px; margin: 0 auto; }
+  @media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } .metricas { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>StudyFlow · Prévia das telas</h1>
+<p class="intro">Como o projeto vai ficar quando estiver completo, com os dados da conta de teste do João. Estas telas são protótipos de design: os números já são calculados pela API hoje, mas as telas ainda serão construídas nas Etapas 12 e 13 e nas Fases 2 e 3.</p>
+
+<h2>Painel principal · Etapa 13</h2>
+<div style="border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--surface-1);">
+  <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--border); background: var(--surface-2);">
+    <div style="display: flex; align-items: center; gap: 8px; font-weight: 600;"><img src="../frontend/public/favicon.svg" width="24" height="24" alt="" />StudyFlow</div>
+    <div style="display: flex; gap: 16px; font-size: 13px;" class="sec"><span style="color: var(--text-primary); font-weight: 600;">Painel</span><span>Matérias</span><span>Tarefas</span><span>Calendário</span><span>Desempenho</span></div>
+  </div>
+  <div style="padding: 16px;">
+    <p style="margin: 0 0 12px; font-size: 20px; font-weight: 600;">Olá, João</p>
+    <div class="metricas" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px;">
+      <div style="background: var(--accent); border-radius: var(--radius); padding: 12px; color: #fff;"><div style="font-size: 12px; opacity: .85;">ENEM 2027</div><div style="font-size: 26px; font-weight: 600;">337 dias</div></div>
+      <div style="background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px;"><div style="font-size: 12px;" class="sec">Estudo na semana</div><div style="font-size: 26px; font-weight: 600;">3h 55min</div></div>
+      <div style="background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px;"><div style="font-size: 12px;" class="sec">Média geral</div><div style="font-size: 26px; font-weight: 600;">74,2%</div></div>
+      <div style="background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px;"><div style="font-size: 12px;" class="sec">Tarefas atrasadas</div><div style="font-size: 26px; font-weight: 600; color: var(--text-danger);">1</div></div>
+    </div>
+    <div class="grid2" style="grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);">
+      <div class="card">
+        <div style="font-size: 13px; margin-bottom: 10px;" class="sec">Minutos estudados por dia</div>
+        <div id="grafico" style="display: flex; align-items: flex-end; gap: 8px; height: 130px;"></div>
+      </div>
+      <div class="card">
+        <div style="font-size: 13px; margin-bottom: 8px;" class="sec">Tarefas</div>
+        <div id="tarefas"></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top: 12px;">
+      <div style="font-size: 13px; margin-bottom: 10px;" class="sec">Desempenho por matéria</div>
+      <div style="display: grid; grid-template-columns: 100px minmax(0, 1fr) 52px; gap: 10px 12px; align-items: center; font-size: 13px;">
+        <span>Redação</span><div class="bar"><div style="width: 84%; background: var(--success);"></div></div><span style="text-align: right;">84%</span>
+        <span>Matemática</span><div class="bar"><div style="width: 74%; background: var(--accent);"></div></div><span style="text-align: right;">74,2%</span>
+        <span>História</span><div class="bar"><div style="width: 58%; background: var(--warning);"></div></div><span style="text-align: right;">58%</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<h2>Matéria e calendário · Etapas 12 e 13</h2>
+<div class="grid2">
+  <div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: baseline;"><span style="font-size: 17px; font-weight: 600;">Matemática</span><span style="font-size: 13px;" class="sec">média 74,2%</span></div>
+    <div style="font-size: 12px; margin-bottom: 12px;" class="muted">3 avaliações · 4 conteúdos</div>
+    <div style="font-size: 12px; margin-bottom: 6px;" class="sec">Avaliações</div>
+    <div style="display: flex; justify-content: space-between; font-size: 13px; padding: 7px 0; border-bottom: 1px solid var(--border);"><span><span class="pill" style="background: var(--bg-violet); color: var(--text-violet); margin-right: 6px;">prova</span>Prova 1 · peso 2</span><strong>9 / 10</strong></div>
+    <div style="display: flex; justify-content: space-between; font-size: 13px; padding: 7px 0; border-bottom: 1px solid var(--border);"><span><span class="pill" style="background: var(--bg-aqua); color: var(--text-aqua); margin-right: 6px;">trabalho</span>Lista 3</span><strong>5 / 10</strong></div>
+    <div style="display: flex; justify-content: space-between; font-size: 13px; padding: 7px 0;"><span><span class="pill" style="background: var(--bg-orange); color: var(--text-orange); margin-right: 6px;">simulado</span>Simulado ENEM</span><strong>30 / 45</strong></div>
+    <div style="display: flex; justify-content: space-between; font-size: 12px; margin: 14px 0 6px;" class="sec"><span>Conteúdos</span><span>1 de 4 revisados</span></div>
+    <div class="bar" style="margin-bottom: 8px;"><div style="width: 25%; background: var(--success);"></div></div>
+    <div style="font-size: 13px; line-height: 2;">
+      <div><i class="ti ti-circle-check" style="color: var(--success); font-size: 17px; vertical-align: -3px;"></i> <span class="sec" style="text-decoration: line-through;">Funções do 1º e 2º grau</span></div>
+      <div><i class="ti ti-circle muted" style="font-size: 17px; vertical-align: -3px;"></i> Logaritmos</div>
+      <div><i class="ti ti-circle muted" style="font-size: 17px; vertical-align: -3px;"></i> Geometria plana</div>
+      <div><i class="ti ti-circle muted" style="font-size: 17px; vertical-align: -3px;"></i> Probabilidade</div>
+    </div>
+  </div>
+  <div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;"><span style="font-size: 17px; font-weight: 600;">Dezembro 2026</span><span class="sec"><i class="ti ti-chevron-left"></i> <i class="ti ti-chevron-right"></i></span></div>
+    <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; text-align: center; font-size: 11px; margin-bottom: 3px;" class="muted"><span>D</span><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span></div>
+    <div id="cal" style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; font-size: 12px;"></div>
+    <div style="display: flex; gap: 14px; flex-wrap: wrap; font-size: 11px; margin-top: 10px;" class="sec">
+      <span><span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--danger);"></span> prazo de tarefa</span>
+      <span><span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--accent);"></span> estudou</span>
+      <span><span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--pro);"></span> prova</span>
+    </div>
+  </div>
+</div>
+
+<h2>Cursinho e estudo com IA · Fases 2 e 3</h2>
+<div class="grid2" style="grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);">
+  <div class="card">
+    <div style="font-size: 11px; margin-bottom: 4px;" class="muted">Fase 2 · Cursinho</div>
+    <div style="font-size: 17px; font-weight: 600;">Matemática para o ENEM</div>
+    <div style="font-size: 12px; margin-bottom: 12px;" class="sec">Criado pelo administrador</div>
+    <div style="display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px;" class="sec"><span>Seu progresso</span><span>5 de 12 aulas</span></div>
+    <div class="bar" style="margin-bottom: 14px;"><div style="width: 42%; background: var(--accent);"></div></div>
+    <div style="font-size: 12px; font-weight: 600; margin-bottom: 4px;">Módulo 1 · Funções</div>
+    <div style="font-size: 13px; line-height: 2; margin-bottom: 8px;">
+      <div><i class="ti ti-circle-check" style="color: var(--success); font-size: 17px; vertical-align: -3px;"></i> O que é uma função</div>
+      <div><i class="ti ti-circle-check" style="color: var(--success); font-size: 17px; vertical-align: -3px;"></i> Função afim</div>
+      <div style="color: var(--text-accent); font-weight: 600;"><i class="ti ti-player-play" style="font-size: 17px; vertical-align: -3px;"></i> Função quadrática</div>
+    </div>
+    <div style="font-size: 12px; font-weight: 600; margin-bottom: 4px;">Módulo 2 · Logaritmos</div>
+    <div style="font-size: 13px; line-height: 2;" class="sec">
+      <div><i class="ti ti-lock" style="font-size: 17px; vertical-align: -3px;"></i> Definição e propriedades</div>
+      <div><i class="ti ti-lock" style="font-size: 17px; vertical-align: -3px;"></i> Equações logarítmicas</div>
+    </div>
+  </div>
+  <div class="card">
+    <div style="font-size: 11px; margin-bottom: 4px;" class="muted">Fase 3 · Estudo com IA</div>
+    <div style="display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px dashed var(--border-strong); border-radius: var(--radius); font-size: 13px; margin-bottom: 12px;"><i class="ti ti-file-text sec" style="font-size: 19px;"></i><span style="flex: 1;">apostila-revolucao-francesa.pdf</span><span class="pill" style="background: var(--bg-success); color: var(--text-success);">analisado</span></div>
+    <div style="font-size: 12px; margin-bottom: 4px;" class="sec">Resumo</div>
+    <p style="font-size: 13px; margin: 0 0 12px;">Crise financeira e desigualdade entre os Estados levaram à queda da Bastilha em 1789 e ao fim do absolutismo na França.</p>
+    <div style="font-size: 12px; margin-bottom: 6px;" class="sec">Questão gerada (clique para responder)</div>
+    <p style="font-size: 13px; margin: 0 0 8px; font-weight: 600;">Qual evento é considerado o marco inicial da Revolução Francesa?</p>
+    <div id="alts" style="display: grid; gap: 5px; font-size: 13px;"></div>
+    <div style="display: flex; align-items: center; gap: 10px; margin-top: 10px;"><button id="conferir">Conferir resposta</button><span id="msg" style="font-size: 13px;"></span></div>
+    <div style="font-size: 11px; margin-top: 10px;" class="muted">Conteúdo gerado por IA. Confira com o seu material.</div>
+  </div>
+</div>
+</div>
+
+<script>
+  const dias = [['29/11', 0], ['30/11', 0], ['01/12', 0], ['02/12', 30], ['03/12', 0], ['04/12', 90], ['hoje', 115]];
+  const maior = Math.max(...dias.map(([, m]) => m));
+  document.getElementById('grafico').innerHTML = dias.map(([rotulo, min]) => {
+    const altura = min ? Math.round((min / maior) * 105) : 2;
+    const cor = min ? 'var(--accent)' : 'var(--border-strong)';
+    return `<div style="flex:1;text-align:center;"><div style="font-size:11px;color:var(--text-muted);">${min ? min : ''}</div><div style="height:${altura}px;background:${cor};border-radius:4px 4px 0 0;"></div><div style="font-size:11px;color:var(--text-muted);margin-top:4px;">${rotulo}</div></div>`;
+  }).join('');
+
+  const tarefas = [
+    ['Lista 3', 'atrasada', 'var(--bg-danger)', 'var(--text-danger)'],
+    ['Treino de redação', 'alta', 'var(--bg-warning)', 'var(--text-warning)'],
+    ['Ler capítulo 5', 'hoje', '', 'var(--text-muted)'],
+    ['Revisar logaritmos', '10/12', '', 'var(--text-muted)'],
+  ];
+  document.getElementById('tarefas').innerHTML = tarefas.map(([titulo, rotulo, fundo, cor], i) =>
+    `<label style="display:flex;align-items:center;gap:8px;padding:7px 0;font-size:13px;cursor:pointer;${i < tarefas.length - 1 ? 'border-bottom:1px solid var(--border);' : ''}"><input type="checkbox" onchange="this.nextElementSibling.style.textDecoration=this.checked?'line-through':'none'"><span style="flex:1;">${titulo}</span><span class="pill" style="background:${fundo || 'transparent'};color:${cor};">${rotulo}</span></label>`
+  ).join('');
+
+  const marcas = { 2: ['a'], 3: ['d'], 4: ['a'], 5: ['a', 'd'], 10: ['d'], 18: ['p'], 20: ['d'] };
+  const cores = { a: 'var(--accent)', d: 'var(--danger)', p: 'var(--pro)' };
+  let cal = '<span></span><span></span>';
+  for (let d = 1; d <= 31; d++) {
+    const hoje = d === 5;
+    const pontos = (marcas[d] || []).map((m) => `<span style="display:inline-block;width:5px;height:5px;border-radius:50%;background:${cores[m]};margin:0 1px;"></span>`).join('');
+    cal += `<div style="border-radius:6px;padding:5px 0 3px;text-align:center;min-height:36px;${hoje ? 'background:var(--bg-accent);color:var(--text-accent);font-weight:600;' : ''}"><div>${d}</div><div style="height:6px;line-height:5px;">${pontos}</div></div>`;
+  }
+  document.getElementById('cal').innerHTML = cal;
+
+  const alternativas = ['Coroação de Napoleão', 'Queda da Bastilha', 'Congresso de Viena', 'Revolução Industrial', 'Independência dos EUA'];
+  const certa = 1;
+  let escolhida = null;
+  const caixa = document.getElementById('alts');
+  const msg = document.getElementById('msg');
+  function desenhar(conferido) {
+    caixa.innerHTML = '';
+    alternativas.forEach((texto, i) => {
+      const b = document.createElement('div');
+      let estilo = 'padding:7px 10px;border-radius:var(--radius);cursor:pointer;border:1px solid var(--border);';
+      if (escolhida === i) estilo += 'border-color:var(--accent);background:var(--bg-accent);';
+      if (conferido && i === certa) estilo += 'background:var(--bg-success);color:var(--text-success);border-color:var(--success);';
+      if (conferido && escolhida === i && i !== certa) estilo += 'background:var(--bg-danger);color:var(--text-danger);border-color:var(--danger);';
+      b.style.cssText = estilo;
+      b.textContent = 'abcde'[i] + ') ' + texto;
+      b.onclick = () => { escolhida = i; msg.textContent = ''; desenhar(false); };
+      caixa.appendChild(b);
+    });
+  }
+  document.getElementById('conferir').onclick = () => {
+    if (escolhida === null) { msg.style.color = 'var(--text-danger)'; msg.textContent = 'Escolha uma alternativa primeiro'; return; }
+    desenhar(true);
+    msg.style.color = escolhida === certa ? 'var(--text-success)' : 'var(--text-danger)';
+    msg.textContent = escolhida === certa ? 'Correto!' : 'Ainda não. A certa é a b.';
+  };
+  desenhar(false);
+</script>
+</body>
+</html>

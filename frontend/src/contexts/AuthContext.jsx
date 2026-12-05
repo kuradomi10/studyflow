@@ -1,6 +1,12 @@
 import { useEffect, useState } from 'react';
 import { AuthContext } from './useAuth.js';
-import { chamarApi, lerToken, salvarToken, apagarToken } from '../services/api.js';
+import {
+  chamarApi,
+  lerToken,
+  salvarToken,
+  apagarToken,
+  EVENTO_SESSAO_EXPIRADA,
+} from '../services/api.js';
 
 // Guarda quem está logado e oferece entrar, cadastrar e sair para o app inteiro.
 export function AuthProvider({ children }) {
@@ -16,6 +22,13 @@ export function AuthProvider({ children }) {
       .then(setUsuario)
       .catch(() => apagarToken()) // token vencido ou inválido: descarta
       .finally(() => setCarregando(false));
+  }, []);
+
+  // Se qualquer pedido descobrir que a sessão venceu, desloga na hora
+  useEffect(() => {
+    const aoExpirar = () => setUsuario(null);
+    window.addEventListener(EVENTO_SESSAO_EXPIRADA, aoExpirar);
+    return () => window.removeEventListener(EVENTO_SESSAO_EXPIRADA, aoExpirar); // "limpeza" ao desmontar
   }, []);
 
   async function entrar(email, senha) {
