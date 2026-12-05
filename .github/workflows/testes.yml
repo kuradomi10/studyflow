@@ -1,4 +1,2 @@
-name: Testes
-
-on:
-  push:
+      - run: npm ci
+      - run: npm test
