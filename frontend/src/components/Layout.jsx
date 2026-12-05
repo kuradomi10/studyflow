@@ -20,6 +20,7 @@ export default function Layout() {
             Painel
           </NavLink>
           <NavLink to="/materias">Matérias</NavLink>
+          <NavLink to="/tarefas">Tarefas</NavLink>
         </nav>
 
         <div className="usuario">

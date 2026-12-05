@@ -7,6 +7,7 @@ import Cadastro from './pages/Cadastro.jsx';
 import Painel from './pages/Painel.jsx';
 import Materias from './pages/Materias.jsx';
 import MateriaDetalhe from './pages/MateriaDetalhe.jsx';
+import Tarefas from './pages/Tarefas.jsx';
 
 // ROTEAMENTO: cada endereço (URL) mostra uma página diferente,
 // sem recarregar o site (isso é uma SPA: Single Page Application).
@@ -24,6 +25,7 @@ export default function App() {
             <Route path="/" element={<Painel />} />
             <Route path="/materias" element={<Materias />} />
             <Route path="/materias/:id" element={<MateriaDetalhe />} />
+            <Route path="/tarefas" element={<Tarefas />} />
           </Route>
 
           {/* Qualquer outro endereço volta para o início */}

@@ -507,11 +507,96 @@ button.perigo:hover {
   grid-column: 1 / -1;
 }
 
-@media (max-width: 560px) {
+/* ---------- Tarefas ---------- */
+
+.formulario-tarefa {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.formulario-tarefa > input {
+  margin-top: 0;
+}
+
+.formulario-tarefa-linha {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  gap: 0.75rem;
+  align-items: end;
+}
+
+.formulario-tarefa-linha label {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+/* Mesma altura para select, data e botão ficarem alinhados */
+.formulario-tarefa-linha select,
+.formulario-tarefa-linha input,
+.formulario-tarefa-linha button {
+  height: 2.75rem;
+}
+
+.abas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 1rem;
+}
+
+.abas button {
+  background: var(--cor-cartao);
+  color: var(--cor-texto-suave);
+  border: 1px solid var(--cor-borda);
+  border-radius: 999px;
+  padding: 0.35rem 0.9rem;
+  font-size: 0.9rem;
+}
+
+.abas button:hover:not(.ativa) {
+  background: var(--cor-fundo);
+}
+
+.abas button.ativa {
+  background: var(--cor-principal);
+  border-color: var(--cor-principal);
+  color: #fff;
+}
+
+.prazo {
+  color: var(--cor-texto-suave);
+  white-space: nowrap;
+}
+
+.prazo.atrasada {
+  color: var(--cor-erro);
+  font-weight: 600;
+}
+
+.prioridade-alta {
+  background: var(--cor-erro-fundo);
+  color: var(--cor-erro);
+}
+
+.prioridade-media {
+  background: #fef6e7;
+  color: #b45309;
+}
+
+.prioridade-baixa {
+  background: var(--cor-fundo);
+  color: var(--cor-texto-suave);
+}
+
+/* Em telas médias o e-mail some para o menu caber */
+@media (max-width: 720px) {
   .usuario span {
     display: none;
   }
+}
 
+@media (max-width: 560px) {
   .topo {
     flex-wrap: wrap;
     gap: 0.5rem;
@@ -527,5 +612,17 @@ button.perigo:hover {
 
   .cabecalho-pagina {
     flex-direction: column;
+  }
+
+  .formulario-tarefa-linha {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .formulario-tarefa-linha button {
+    grid-column: 1 / -1;
+  }
+
+  .lista li {
+    flex-wrap: wrap;
   }
 }

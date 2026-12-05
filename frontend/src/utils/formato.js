@@ -29,3 +29,13 @@ export function corDaMedia(valor) {
   if (valor >= 60) return 'var(--cor-principal)';
   return 'var(--cor-alerta)';
 }
+
+// Dias até o prazo (calculado pela API) → texto amigável
+// -2 → "atrasada há 2 dias", 0 → "vence hoje", 1 → "vence amanhã", 5 → "vence em 5 dias"
+export function descreverPrazo(dias) {
+  if (dias < -1) return `atrasada há ${-dias} dias`;
+  if (dias === -1) return 'atrasada desde ontem';
+  if (dias === 0) return 'vence hoje';
+  if (dias === 1) return 'vence amanhã';
+  return `vence em ${dias} dias`;
+}
