@@ -3,7 +3,9 @@ import path from 'node:path';
 
 // O banco SQLite é um único arquivo: backend/studyflow.db
 // (ele está no .gitignore, porque dados não vão para o GitHub)
-const caminhoDoBanco = path.join(import.meta.dirname, '..', 'studyflow.db');
+// Nos testes, DB_PATH vale ':memory:' — um banco que vive só na memória,
+// começa vazio e some ao final, sem tocar nos seus dados de verdade.
+const caminhoDoBanco = process.env.DB_PATH || path.join(import.meta.dirname, '..', 'studyflow.db');
 
 const db = new DatabaseSync(caminhoDoBanco);
 

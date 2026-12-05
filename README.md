@@ -40,7 +40,7 @@ O **StudyFlow** é uma plataforma que ajuda estudantes a organizar a rotina de e
 | Banco de dados | SQLite (desenvolvimento) e PostgreSQL (produção) |
 | Front-end | React + Vite |
 | Gráficos | Recharts |
-| Testes | Vitest + Supertest |
+| Testes | Vitest + Supertest, rodando no GitHub Actions |
 | Versionamento | Git + GitHub |
 
 ##  Arquitetura
@@ -67,6 +67,20 @@ npm run dev
 ```
 
 A API sobe em `http://localhost:3000`.
+
+## 🧪 Testes
+
+```bash
+cd backend
+npm test
+```
+
+São **50 testes automatizados** (Vitest + Supertest):
+
+- **Unitários** (`tests/unit`): funções de data e de tempo, incluindo ano bissexto, virada de ano e fuso horário.
+- **Integração** (`tests/api`): a API inteira, como um cliente usaria. Cobrem validações, cálculos (média ponderada, resumo de estudo), ordenação e, principalmente, que **um usuário nunca acessa os dados de outro**.
+
+Os testes usam um banco **na memória**, que começa vazio e não toca nos dados reais. A cada push, o **GitHub Actions** roda todos eles automaticamente.
 
 ## 📡 Endpoints da API
 

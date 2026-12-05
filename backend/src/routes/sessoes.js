@@ -3,6 +3,7 @@ import db from '../database.js';
 import { autenticar } from '../middlewares/autenticar.js';
 import { materiaEhDoUsuario } from '../utils/permissoes.js';
 import { ehDataValida, hojeNoFuso, somarDias, diasEntre } from '../utils/datas.js';
+import { formatarMinutos } from '../utils/tempo.js';
 
 const router = Router();
 router.use(autenticar);
@@ -15,15 +16,6 @@ const SELECT_SESSOES = `
   FROM sessoes_estudo s
   LEFT JOIN materias m ON m.id = s.materia_id
 `;
-
-// 95 → "1h 35min" · 120 → "2h" · 40 → "40min"
-export function formatarMinutos(total) {
-  const horas = Math.floor(total / 60);
-  const minutos = total % 60;
-  if (horas === 0) return `${minutos}min`;
-  if (minutos === 0) return `${horas}h`;
-  return `${horas}h ${minutos}min`;
-}
 
 function formatar(sessao) {
   return sessao && { ...sessao, duracao_formatada: formatarMinutos(sessao.duracao_minutos) };
