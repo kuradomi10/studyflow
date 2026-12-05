@@ -3,6 +3,7 @@ import rotasAuth from './routes/auth.js';
 import rotasMaterias from './routes/materias.js';
 import rotasAvaliacoes from './routes/avaliacoes.js';
 import rotasDesempenho from './routes/desempenho.js';
+import rotasConteudos from './routes/conteudos.js';
 
 // Sem o segredo, ninguém conseguiria fazer login: melhor parar logo e avisar.
 if (!process.env.JWT_SECRET) {
@@ -25,6 +26,7 @@ app.use('/auth', rotasAuth);
 app.use('/materias', rotasMaterias);
 app.use('/avaliacoes', rotasAvaliacoes);
 app.use('/desempenho', rotasDesempenho);
+app.use('/conteudos', rotasConteudos);
 
 app.listen(PORTA, () => {
   console.log(`Servidor rodando em http://localhost:${PORTA}`);

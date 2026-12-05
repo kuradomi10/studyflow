@@ -13,6 +13,10 @@ router.use(autenticar);
 //
 // - LEFT JOIN: inclui matérias SEM avaliações (a média delas vem como null)
 // - GROUP BY: junta as linhas de cada matéria numa só, para calcular soma/contagem
+//
+// Os conteúdos são contados em SUBCONSULTAS, e não com outro JOIN.
+// Motivo: juntar avaliações E conteúdos no mesmo JOIN multiplica as linhas
+// (3 avaliações × 4 conteúdos = 12 linhas), e as somas e contagens sairiam erradas.
 router.get('/', (req, res) => {
   const resumo = db
     .prepare(
@@ -22,7 +26,10 @@ router.get('/', (req, res) => {
          COUNT(a.id) AS total_avaliacoes,
          ROUND(SUM(a.valor_obtido * 100.0 / a.valor_maximo * a.peso) / SUM(a.peso), 1) AS media_percentual,
          ROUND(MAX(a.valor_obtido * 100.0 / a.valor_maximo), 1) AS melhor_percentual,
-         ROUND(MIN(a.valor_obtido * 100.0 / a.valor_maximo), 1) AS pior_percentual
+         ROUND(MIN(a.valor_obtido * 100.0 / a.valor_maximo), 1) AS pior_percentual,
+         (SELECT COUNT(*) FROM conteudos c WHERE c.materia_id = m.id) AS total_conteudos,
+         (SELECT COUNT(*) FROM conteudos c WHERE c.materia_id = m.id AND c.revisado = 1) AS conteudos_revisados,
+         (SELECT ROUND(AVG(c.revisado) * 100, 1) FROM conteudos c WHERE c.materia_id = m.id) AS progresso_conteudos
        FROM materias m
        LEFT JOIN avaliacoes a ON a.materia_id = m.id
        WHERE m.usuario_id = ?

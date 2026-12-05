@@ -13,7 +13,7 @@ O **StudyFlow** é uma plataforma que ajuda estudantes a organizar a rotina de e
 
 - [x] Cadastro e login de usuários
 - [x] Cadastro de matérias
-- [ ] Conteúdos por matéria (checklist de tópicos para revisar)
+- [x] Conteúdos por matéria (checklist de tópicos para revisar)
 - [x] Avaliações: provas, trabalhos, simulados e redações
 - [ ] Tarefas com prazo e prioridade
 - [ ] Metas com contagem regressiva (ex: "faltam 87 dias para o ENEM")
@@ -83,7 +83,11 @@ A API sobe em `http://localhost:3000`.
 | POST | `/avaliacoes` | sim | Cria uma avaliação (ver campos abaixo) |
 | PUT | `/avaliacoes/:id` | sim | Substitui os dados de uma avaliação |
 | DELETE | `/avaliacoes/:id` | sim | Apaga uma avaliação |
-| GET | `/desempenho` | sim | Média ponderada, melhor e pior resultado por matéria |
+| GET | `/conteudos` | sim | Lista os conteúdos (filtros opcionais `?materia_id=` e `?revisado=true\|false`) |
+| POST | `/conteudos` | sim | Cria um conteúdo (`materia_id`, `titulo`) |
+| PATCH | `/conteudos/:id` | sim | Atualiza só o que for enviado (`titulo` e/ou `revisado`) |
+| DELETE | `/conteudos/:id` | sim | Apaga um conteúdo |
+| GET | `/desempenho` | sim | Por matéria: média ponderada, melhor e pior resultado, e progresso dos conteúdos |
 
 Rotas com login exigem o cabeçalho `Authorization: Bearer <token>`.
 

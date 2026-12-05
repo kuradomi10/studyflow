@@ -56,4 +56,17 @@ db.exec(`
   )
 `);
 
+// Tabela de conteúdos: o checklist de tópicos de cada matéria.
+// - revisado: o SQLite não tem tipo verdadeiro/falso, então usamos 0 (não) e 1 (sim)
+// - revisado_em: data em que foi marcado como revisado (null se ainda não foi)
+db.exec(`
+  CREATE TABLE IF NOT EXISTS conteudos (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    materia_id  INTEGER NOT NULL REFERENCES materias(id) ON DELETE CASCADE,
+    titulo      TEXT NOT NULL,
+    revisado    INTEGER NOT NULL DEFAULT 0 CHECK (revisado IN (0, 1)),
+    revisado_em TEXT
+  )
+`);
+
 export default db;

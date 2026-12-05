@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import db from '../database.js';
 import { autenticar } from '../middlewares/autenticar.js';
+import { materiaEhDoUsuario } from '../utils/permissoes.js';
 
 const router = Router();
 router.use(autenticar);
@@ -48,10 +49,6 @@ function validarAvaliacao(corpo) {
   return {
     dados: { materia_id, tipo, titulo: titulo.trim(), valor_obtido, valor_maximo, peso, data },
   };
-}
-
-function materiaEhDoUsuario(materiaId, usuarioId) {
-  return db.prepare('SELECT 1 FROM materias WHERE id = ? AND usuario_id = ?').get(materiaId, usuarioId);
 }
 
 // JOIN: junta cada avaliação com a sua matéria, para saber quem é o dono
