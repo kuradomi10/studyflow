@@ -1,0 +1,37 @@
+import { Router } from 'express';
+import db from '../database.js';
+import { autenticar } from '../middlewares/autenticar.js';
+
+const router = Router();
+router.use(autenticar);
+
+// GET /desempenho → um resumo por matéria do usuário logado.
+//
+// Média ponderada em porcentagem:
+//   soma( percentual × peso ) ÷ soma( peso )
+// Ex: prova 80% (peso 2) e trabalho 50% (peso 1) → (80×2 + 50×1) ÷ 3 = 70%
+//
+// - LEFT JOIN: inclui matérias SEM avaliações (a média delas vem como null)
+// - GROUP BY: junta as linhas de cada matéria numa só, para calcular soma/contagem
+router.get('/', (req, res) => {
+  const resumo = db
+    .prepare(
+      `SELECT
+         m.id   AS materia_id,
+         m.nome AS materia,
+         COUNT(a.id) AS total_avaliacoes,
+         ROUND(SUM(a.valor_obtido * 100.0 / a.valor_maximo * a.peso) / SUM(a.peso), 1) AS media_percentual,
+         ROUND(MAX(a.valor_obtido * 100.0 / a.valor_maximo), 1) AS melhor_percentual,
+         ROUND(MIN(a.valor_obtido * 100.0 / a.valor_maximo), 1) AS pior_percentual
+       FROM materias m
+       LEFT JOIN avaliacoes a ON a.materia_id = m.id
+       WHERE m.usuario_id = ?
+       GROUP BY m.id
+       ORDER BY m.nome`,
+    )
+    .all(req.usuario.id);
+
+  res.json(resumo);
+});
+
+export default router;

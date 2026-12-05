@@ -36,4 +36,24 @@ db.exec(`
   )
 `);
 
+// Tabela de avaliações: provas, trabalhos, simulados e redações.
+// O formato genérico (valor_obtido de valor_maximo) serve para todos:
+//   prova 7,5 de 10 · simulado 30 de 45 · redação 840 de 1000
+// - peso: usado na média ponderada (uma prova pode valer mais que um trabalho)
+// - data: texto no formato AAAA-MM-DD, que o SQLite consegue ordenar e comparar
+// - CHECK: o próprio banco recusa valores impossíveis (ex: 12 de 10)
+db.exec(`
+  CREATE TABLE IF NOT EXISTS avaliacoes (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    materia_id   INTEGER NOT NULL REFERENCES materias(id) ON DELETE CASCADE,
+    tipo         TEXT NOT NULL CHECK (tipo IN ('prova', 'trabalho', 'simulado', 'redacao')),
+    titulo       TEXT NOT NULL,
+    valor_obtido REAL NOT NULL,
+    valor_maximo REAL NOT NULL CHECK (valor_maximo > 0),
+    peso         REAL NOT NULL DEFAULT 1 CHECK (peso > 0),
+    data         TEXT NOT NULL,
+    CHECK (valor_obtido >= 0 AND valor_obtido <= valor_maximo)
+  )
+`);
+
 export default db;

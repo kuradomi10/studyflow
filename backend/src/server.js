@@ -1,6 +1,8 @@
 import express from 'express';
 import rotasAuth from './routes/auth.js';
 import rotasMaterias from './routes/materias.js';
+import rotasAvaliacoes from './routes/avaliacoes.js';
+import rotasDesempenho from './routes/desempenho.js';
 
 // Sem o segredo, ninguém conseguiria fazer login: melhor parar logo e avisar.
 if (!process.env.JWT_SECRET) {
@@ -21,6 +23,8 @@ app.get('/', (req, res) => {
 // Cada grupo de rotas mora no seu próprio arquivo, dentro de src/routes
 app.use('/auth', rotasAuth);
 app.use('/materias', rotasMaterias);
+app.use('/avaliacoes', rotasAvaliacoes);
+app.use('/desempenho', rotasDesempenho);
 
 app.listen(PORTA, () => {
   console.log(`Servidor rodando em http://localhost:${PORTA}`);

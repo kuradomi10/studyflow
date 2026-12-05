@@ -14,7 +14,7 @@ O **StudyFlow** é uma plataforma que ajuda estudantes a organizar a rotina de e
 - [x] Cadastro e login de usuários
 - [x] Cadastro de matérias
 - [ ] Conteúdos por matéria (checklist de tópicos para revisar)
-- [ ] Avaliações: provas, trabalhos, simulados e redações
+- [x] Avaliações: provas, trabalhos, simulados e redações
 - [ ] Tarefas com prazo e prioridade
 - [ ] Metas com contagem regressiva (ex: "faltam 87 dias para o ENEM")
 - [ ] Registro do tempo de estudo
@@ -78,9 +78,30 @@ A API sobe em `http://localhost:3000`.
 | GET | `/materias` | sim | Lista as matérias do usuário |
 | POST | `/materias` | sim | Cria uma matéria (`nome`) |
 | PUT | `/materias/:id` | sim | Renomeia uma matéria |
-| DELETE | `/materias/:id` | sim | Apaga uma matéria |
+| DELETE | `/materias/:id` | sim | Apaga uma matéria (e as avaliações dela) |
+| GET | `/avaliacoes` | sim | Lista as avaliações (filtro opcional `?materia_id=`) |
+| POST | `/avaliacoes` | sim | Cria uma avaliação (ver campos abaixo) |
+| PUT | `/avaliacoes/:id` | sim | Substitui os dados de uma avaliação |
+| DELETE | `/avaliacoes/:id` | sim | Apaga uma avaliação |
+| GET | `/desempenho` | sim | Média ponderada, melhor e pior resultado por matéria |
 
 Rotas com login exigem o cabeçalho `Authorization: Bearer <token>`.
+
+Exemplo de avaliação (serve para prova, trabalho, simulado e redação):
+
+```json
+{
+  "materia_id": 1,
+  "tipo": "simulado",
+  "titulo": "Simulado ENEM",
+  "valor_obtido": 30,
+  "valor_maximo": 45,
+  "peso": 1,
+  "data": "2026-12-01"
+}
+```
+
+`tipo` aceita `prova`, `trabalho`, `simulado` ou `redacao`. O `peso` é opcional (padrão 1). A API calcula o `percentual` de cada avaliação.
 
 ## 🔐 Segurança
 
