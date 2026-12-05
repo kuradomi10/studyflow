@@ -69,4 +69,20 @@ db.exec(`
   )
 `);
 
+// Tabela de metas: o objetivo do aluno, como "ENEM 2027".
+// A meta pertence ao USUÁRIO (não a uma matéria), porque vale para todas.
+// - curso, instituicao e nota_corte são opcionais (podem ficar null)
+// - os dias restantes NÃO são guardados: mudam todo dia, então são calculados
+db.exec(`
+  CREATE TABLE IF NOT EXISTS metas (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    usuario_id  INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+    titulo      TEXT NOT NULL,
+    data_prova  TEXT NOT NULL,
+    curso       TEXT,
+    instituicao TEXT,
+    nota_corte  REAL CHECK (nota_corte IS NULL OR nota_corte >= 0)
+  )
+`);
+
 export default db;

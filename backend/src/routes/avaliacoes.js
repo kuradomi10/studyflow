@@ -2,6 +2,7 @@ import { Router } from 'express';
 import db from '../database.js';
 import { autenticar } from '../middlewares/autenticar.js';
 import { materiaEhDoUsuario } from '../utils/permissoes.js';
+import { ehDataValida } from '../utils/datas.js';
 
 const router = Router();
 router.use(autenticar);
@@ -18,13 +19,6 @@ const CAMPOS = `
 
 function ehNumero(valor) {
   return typeof valor === 'number' && Number.isFinite(valor);
-}
-
-// Aceita só datas reais no formato AAAA-MM-DD (recusa 2026-02-30, por exemplo)
-function ehDataValida(texto) {
-  if (typeof texto !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(texto)) return false;
-  const data = new Date(`${texto}T00:00:00Z`);
-  return !Number.isNaN(data.getTime()) && data.toISOString().slice(0, 10) === texto;
 }
 
 // Confere todos os campos de uma vez.

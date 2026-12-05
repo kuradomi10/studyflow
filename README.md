@@ -16,7 +16,7 @@ O **StudyFlow** é uma plataforma que ajuda estudantes a organizar a rotina de e
 - [x] Conteúdos por matéria (checklist de tópicos para revisar)
 - [x] Avaliações: provas, trabalhos, simulados e redações
 - [ ] Tarefas com prazo e prioridade
-- [ ] Metas com contagem regressiva (ex: "faltam 87 dias para o ENEM")
+- [x] Metas com contagem regressiva (ex: "faltam 87 dias para o ENEM")
 - [ ] Registro do tempo de estudo
 - [ ] Calendário de estudos
 - [ ] Gráficos de desempenho por matéria
@@ -87,6 +87,11 @@ A API sobe em `http://localhost:3000`.
 | POST | `/conteudos` | sim | Cria um conteúdo (`materia_id`, `titulo`) |
 | PATCH | `/conteudos/:id` | sim | Atualiza só o que for enviado (`titulo` e/ou `revisado`) |
 | DELETE | `/conteudos/:id` | sim | Apaga um conteúdo |
+| GET | `/metas` | sim | Lista as metas com `dias_restantes` e `status` (`futura`, `hoje` ou `encerrada`) |
+| GET | `/metas/proxima` | sim | A próxima prova que ainda não passou (ou `null`) |
+| POST | `/metas` | sim | Cria uma meta (`titulo`, `data_prova`; opcionais: `curso`, `instituicao`, `nota_corte`) |
+| PATCH | `/metas/:id` | sim | Atualiza só os campos enviados (`null` apaga um campo opcional) |
+| DELETE | `/metas/:id` | sim | Apaga uma meta |
 | GET | `/desempenho` | sim | Por matéria: média ponderada, melhor e pior resultado, e progresso dos conteúdos |
 
 Rotas com login exigem o cabeçalho `Authorization: Bearer <token>`.
