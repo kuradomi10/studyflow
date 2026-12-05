@@ -488,6 +488,7 @@ button.perigo:hover {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.75rem;
+  align-items: end; /* campos alinhados mesmo se um rótulo quebrar linha */
   padding: 1rem;
   margin-bottom: 1rem;
   background: var(--cor-fundo);
@@ -589,10 +590,161 @@ button.perigo:hover {
   color: var(--cor-texto-suave);
 }
 
+/* ---------- Metas ---------- */
+
+.formulario-grade.cartao {
+  background: var(--cor-cartao);
+  padding: 1.5rem;
+}
+
+.formulario-grade .largo-2 {
+  grid-column: span 2;
+}
+
+.cartao-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0;
+  border-top: 4px solid var(--cor-principal);
+}
+
+.cartao-meta.hoje {
+  border-top-color: var(--cor-sucesso);
+}
+
+.cartao-meta.encerrada {
+  border-top-color: var(--cor-borda);
+  opacity: 0.7;
+}
+
+.cartao-meta .cartao-topo {
+  margin-bottom: 0.25rem;
+}
+
+.contagem-meta {
+  font-size: 1.1rem;
+}
+
+.contagem-meta .numero-grande {
+  font-size: 2.25rem;
+  color: var(--cor-principal);
+}
+
+.link-claro {
+  color: #fff;
+  text-decoration: underline;
+}
+
+/* ---------- Estudo ---------- */
+
+.atalhos {
+  display: flex;
+  gap: 0.5rem;
+  align-items: end;
+}
+
+.atalhos button {
+  flex: 1;
+  height: 2.75rem;
+  padding: 0 0.4rem;
+  white-space: nowrap;
+}
+
+.atalhos button.ativo {
+  border-color: var(--cor-principal);
+  color: var(--cor-principal);
+  background: #ecebfd;
+}
+
+.formulario-estudo > label:has(.sr-only) {
+  align-self: end;
+}
+
+/* Esconde o texto na tela, mas leitores de tela continuam lendo */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.numeros {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.numeros .cartao {
+  margin: 0;
+}
+
+.grafico-dias {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.5rem;
+  text-align: center;
+}
+
+.coluna-dia {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.coluna-dia .trilho {
+  height: 140px;
+  display: flex;
+  align-items: flex-end;
+  background: var(--cor-fundo);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.coluna-dia .trilho > div {
+  width: 100%;
+  background: var(--cor-principal);
+  border-radius: 6px 6px 0 0;
+  transition: height 0.3s;
+}
+
+.coluna-dia span:first-child {
+  min-height: 1.3em;
+  white-space: nowrap;
+}
+
+.linha-materia .lista-principal {
+  flex: 0 0 30%;
+}
+
+.linha-materia .barra {
+  flex: 1;
+}
+
+.linha-materia .nota {
+  width: 5.5rem;
+  text-align: right;
+}
+
 /* Em telas médias o e-mail some para o menu caber */
 @media (max-width: 720px) {
   .usuario span {
     display: none;
+  }
+
+  /* O menu desce para uma segunda linha e pode rolar para o lado */
+  .topo {
+    flex-wrap: wrap;
+    row-gap: 0.5rem;
+  }
+
+  .menu {
+    order: 3;
+    width: 100%;
+    overflow-x: auto;
   }
 }
 
@@ -625,4 +777,13 @@ button.perigo:hover {
   .lista li {
     flex-wrap: wrap;
   }
+
+  .formulario-grade .largo-2 {
+    grid-column: 1 / -1;
+  }
+
+  .numeros {
+    grid-template-columns: 1fr;
+  }
+
 }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router';
 import { useAuth } from '../contexts/useAuth.js';
 import { chamarApi } from '../services/api.js';
 
@@ -23,7 +24,11 @@ export default function Painel() {
       <section className="cartao destaque">
         <h2>Próxima prova</h2>
         {meta === undefined && <p>Carregando…</p>}
-        {meta === null && <p>Nenhuma meta cadastrada ainda.</p>}
+        {meta === null && (
+          <p>
+            Nenhuma meta cadastrada ainda. <Link to="/metas" className="link-claro">Cadastrar meta</Link>
+          </p>
+        )}
         {meta && (
           <>
             <p className="contagem">

@@ -21,6 +21,8 @@ export default function Layout() {
           </NavLink>
           <NavLink to="/materias">Matérias</NavLink>
           <NavLink to="/tarefas">Tarefas</NavLink>
+          <NavLink to="/estudo">Estudo</NavLink>
+          <NavLink to="/metas">Metas</NavLink>
         </nav>
 
         <div className="usuario">
