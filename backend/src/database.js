@@ -106,4 +106,21 @@ db.exec(`
   )
 `);
 
+// Tabela de sessões de estudo: "estudei 50 minutos de Matemática hoje".
+// Guardamos a DURAÇÃO em minutos (número inteiro), e não horário de início/fim:
+// é mais simples de registrar e de somar. Um cronômetro no front-end pode
+// medir o tempo e enviar só os minutos.
+// - duracao_minutos: entre 1 e 1440 (24 horas)
+// - materia_id: opcional, com SET NULL (o tempo estudado não some se a matéria for apagada)
+db.exec(`
+  CREATE TABLE IF NOT EXISTS sessoes_estudo (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    usuario_id      INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+    materia_id      INTEGER REFERENCES materias(id) ON DELETE SET NULL,
+    data            TEXT NOT NULL,
+    duracao_minutos INTEGER NOT NULL CHECK (duracao_minutos BETWEEN 1 AND 1440),
+    observacao      TEXT
+  )
+`);
+
 export default db;

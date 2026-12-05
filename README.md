@@ -17,7 +17,7 @@ O **StudyFlow** é uma plataforma que ajuda estudantes a organizar a rotina de e
 - [x] Avaliações: provas, trabalhos, simulados e redações
 - [x] Tarefas com prazo e prioridade
 - [x] Metas com contagem regressiva (ex: "faltam 87 dias para o ENEM")
-- [ ] Registro do tempo de estudo
+- [x] Registro do tempo de estudo
 - [ ] Calendário de estudos
 - [ ] Gráficos de desempenho por matéria
 
@@ -96,6 +96,11 @@ A API sobe em `http://localhost:3000`.
 | POST | `/tarefas` | sim | Cria uma tarefa (`titulo`; opcionais: `descricao`, `prazo`, `prioridade`, `materia_id`) |
 | PATCH | `/tarefas/:id` | sim | Atualiza só os campos enviados (ex: `{"concluida": true}`) |
 | DELETE | `/tarefas/:id` | sim | Apaga uma tarefa |
+| GET | `/sessoes` | sim | Lista as sessões de estudo. Filtros: `?materia_id=`, `?de=`, `?ate=` |
+| GET | `/sessoes/resumo` | sim | Tempo total, por matéria e por dia (padrão: últimos 7 dias; aceita `?de=` e `?ate=`) |
+| POST | `/sessoes` | sim | Registra uma sessão (`duracao_minutos`; opcionais: `data`, `materia_id`, `observacao`) |
+| PATCH | `/sessoes/:id` | sim | Atualiza só os campos enviados |
+| DELETE | `/sessoes/:id` | sim | Apaga uma sessão |
 | GET | `/desempenho` | sim | Por matéria: média ponderada, melhor e pior resultado, e progresso dos conteúdos |
 
 Rotas com login exigem o cabeçalho `Authorization: Bearer <token>`.
