@@ -11,8 +11,8 @@ O **StudyFlow** é uma plataforma que ajuda estudantes a organizar a rotina de e
 
 ### Fase 1 – MVP
 
-- [ ] Cadastro e login de usuários
-- [ ] Cadastro de matérias
+- [x] Cadastro e login de usuários
+- [x] Cadastro de matérias
 - [ ] Conteúdos por matéria (checklist de tópicos para revisar)
 - [ ] Avaliações: provas, trabalhos, simulados e redações
 - [ ] Tarefas com prazo e prioridade
@@ -57,4 +57,34 @@ Ideias novas entram aqui e só são desenvolvidas depois que o MVP estiver pront
 
 ##  Como executar
 
-Em breve.
+Pré-requisito: [Node.js](https://nodejs.org) 22.13 ou mais recente (o banco usa o SQLite embutido no Node).
+
+```bash
+cd backend
+npm install
+cp .env.example .env   # depois troque o JWT_SECRET por um valor aleatório
+npm run dev
+```
+
+A API sobe em `http://localhost:3000`.
+
+## 📡 Endpoints da API
+
+| Método | Rota | Login? | Descrição |
+|---|---|---|---|
+| POST | `/auth/cadastro` | não | Cria um usuário (`nome`, `email`, `senha` com 8+ caracteres) |
+| POST | `/auth/login` | não | Devolve um token JWT válido por 1 dia |
+| GET | `/auth/eu` | sim | Dados do usuário logado |
+| GET | `/materias` | sim | Lista as matérias do usuário |
+| POST | `/materias` | sim | Cria uma matéria (`nome`) |
+| PUT | `/materias/:id` | sim | Renomeia uma matéria |
+| DELETE | `/materias/:id` | sim | Apaga uma matéria |
+
+Rotas com login exigem o cabeçalho `Authorization: Bearer <token>`.
+
+## 🔐 Segurança
+
+- Senhas guardadas apenas como hash **bcrypt**, nunca em texto puro
+- Autenticação com **JWT**; o segredo fica no `.env`, que não vai para o GitHub
+- Consultas SQL com parâmetros (`?`), protegendo contra **SQL Injection**
+- Cada usuário só enxerga e altera os próprios dados
