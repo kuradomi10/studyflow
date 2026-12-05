@@ -15,7 +15,7 @@ O **StudyFlow** é uma plataforma que ajuda estudantes a organizar a rotina de e
 - [x] Cadastro de matérias
 - [x] Conteúdos por matéria (checklist de tópicos para revisar)
 - [x] Avaliações: provas, trabalhos, simulados e redações
-- [ ] Tarefas com prazo e prioridade
+- [x] Tarefas com prazo e prioridade
 - [x] Metas com contagem regressiva (ex: "faltam 87 dias para o ENEM")
 - [ ] Registro do tempo de estudo
 - [ ] Calendário de estudos
@@ -92,6 +92,10 @@ A API sobe em `http://localhost:3000`.
 | POST | `/metas` | sim | Cria uma meta (`titulo`, `data_prova`; opcionais: `curso`, `instituicao`, `nota_corte`) |
 | PATCH | `/metas/:id` | sim | Atualiza só os campos enviados (`null` apaga um campo opcional) |
 | DELETE | `/metas/:id` | sim | Apaga uma meta |
+| GET | `/tarefas` | sim | Lista as tarefas, pendentes e mais urgentes primeiro. Filtros: `?periodo=atrasadas\|hoje\|semana`, `?prioridade=`, `?concluida=`, `?materia_id=` |
+| POST | `/tarefas` | sim | Cria uma tarefa (`titulo`; opcionais: `descricao`, `prazo`, `prioridade`, `materia_id`) |
+| PATCH | `/tarefas/:id` | sim | Atualiza só os campos enviados (ex: `{"concluida": true}`) |
+| DELETE | `/tarefas/:id` | sim | Apaga uma tarefa |
 | GET | `/desempenho` | sim | Por matéria: média ponderada, melhor e pior resultado, e progresso dos conteúdos |
 
 Rotas com login exigem o cabeçalho `Authorization: Bearer <token>`.

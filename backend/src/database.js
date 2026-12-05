@@ -85,4 +85,25 @@ db.exec(`
   )
 `);
 
+// Tabela de tarefas: "Resolver lista 3", "Ler capítulo 5"...
+// - usuario_id: o dono da tarefa (direto, porque a matéria é opcional)
+// - materia_id: opcional. ON DELETE SET NULL: se a matéria for apagada,
+//   a tarefa continua existindo, só que sem matéria (diferente das avaliações,
+//   que não fazem sentido sem a matéria e por isso usam CASCADE)
+// - prazo: opcional, AAAA-MM-DD
+// - "atrasada" NÃO é guardado: é calculado comparando o prazo com hoje
+db.exec(`
+  CREATE TABLE IF NOT EXISTS tarefas (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    usuario_id   INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+    materia_id   INTEGER REFERENCES materias(id) ON DELETE SET NULL,
+    titulo       TEXT NOT NULL,
+    descricao    TEXT,
+    prazo        TEXT,
+    prioridade   TEXT NOT NULL DEFAULT 'media' CHECK (prioridade IN ('baixa', 'media', 'alta')),
+    concluida    INTEGER NOT NULL DEFAULT 0 CHECK (concluida IN (0, 1)),
+    concluida_em TEXT
+  )
+`);
+
 export default db;

@@ -22,6 +22,13 @@ export function hojeNoFuso(fuso = FUSO_PADRAO, agora = new Date()) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: fuso }).format(agora);
 }
 
+// Soma (ou subtrai, se negativo) dias a uma data AAAA-MM-DD.
+// Ex: somarDias('2026-12-30', 3) → '2027-01-02'
+export function somarDias(data, dias) {
+  const ms = Date.parse(`${data}T00:00:00Z`) + dias * UM_DIA_EM_MS;
+  return new Date(ms).toISOString().slice(0, 10);
+}
+
 // Quantos dias de "inicio" até "fim" (negativo se "fim" já passou).
 // Ex: diasEntre('2026-12-05', '2026-12-25') → 20
 export function diasEntre(inicio, fim) {

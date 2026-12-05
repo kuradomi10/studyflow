@@ -5,6 +5,7 @@ import rotasAvaliacoes from './routes/avaliacoes.js';
 import rotasDesempenho from './routes/desempenho.js';
 import rotasConteudos from './routes/conteudos.js';
 import rotasMetas from './routes/metas.js';
+import rotasTarefas from './routes/tarefas.js';
 
 // Sem o segredo, ninguém conseguiria fazer login: melhor parar logo e avisar.
 if (!process.env.JWT_SECRET) {
@@ -29,6 +30,7 @@ app.use('/avaliacoes', rotasAvaliacoes);
 app.use('/desempenho', rotasDesempenho);
 app.use('/conteudos', rotasConteudos);
 app.use('/metas', rotasMetas);
+app.use('/tarefas', rotasTarefas);
 
 app.listen(PORTA, () => {
   console.log(`Servidor rodando em http://localhost:${PORTA}`);
