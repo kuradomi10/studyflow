@@ -7,6 +7,10 @@ O **StudyFlow** é uma plataforma que ajuda estudantes a organizar a rotina de e
 
 >  Projeto em desenvolvimento.
 
+| Login | Cadastro com validação | Painel |
+|---|---|---|
+| ![Tela de login](docs/telas/1-login.jpg) | ![Cadastro mostrando erro de senhas diferentes](docs/telas/2-cadastro-validacao.jpg) | ![Painel com a contagem regressiva para o ENEM](docs/telas/3-painel.jpg) |
+
 ##  Funcionalidades
 
 ### Fase 1 – MVP
@@ -59,6 +63,10 @@ Ideias novas entram aqui e só são desenvolvidas depois que o MVP estiver pront
 
 Pré-requisito: [Node.js](https://nodejs.org) 22.13 ou mais recente (o banco usa o SQLite embutido no Node).
 
+São dois programas, cada um no seu terminal.
+
+**1. API (back-end):**
+
 ```bash
 cd backend
 npm install
@@ -67,6 +75,25 @@ npm run dev
 ```
 
 A API sobe em `http://localhost:3000`.
+
+**2. Site (front-end):**
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Abra `http://localhost:5173` no navegador e crie sua conta.
+
+## 📁 Estrutura do projeto
+
+```
+studyflow/
+├── backend/    ← API REST (Node.js + Express + SQLite), com testes em backend/tests
+├── frontend/   ← interface web (React + Vite)
+└── docs/       ← imagens usadas neste README
+```
 
 ## 🧪 Testes
 
