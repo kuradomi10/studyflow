@@ -22,8 +22,8 @@ O **StudyFlow** é uma plataforma que ajuda estudantes a organizar a rotina de e
 - [x] Tarefas com prazo e prioridade
 - [x] Metas com contagem regressiva (ex: "faltam 87 dias para o ENEM")
 - [x] Registro do tempo de estudo
-- [ ] Calendário de estudos
-- [ ] Gráficos de desempenho por matéria
+- [x] Calendário do mês com provas, avaliações, prazos e dias de estudo
+- [x] Painel com gráficos: estudo da semana, média por matéria e evolução das notas
 
 ### Fase 2 – Cursinho
 
@@ -102,7 +102,7 @@ cd backend
 npm test
 ```
 
-São **50 testes automatizados** (Vitest + Supertest):
+São **55 testes automatizados** (Vitest + Supertest):
 
 - **Unitários** (`tests/unit`): funções de data e de tempo, incluindo ano bissexto, virada de ano e fuso horário.
 - **Integração** (`tests/api`): a API inteira, como um cliente usaria. Cobrem validações, cálculos (média ponderada, resumo de estudo), ordenação e, principalmente, que **um usuário nunca acessa os dados de outro**.
@@ -117,6 +117,7 @@ Os testes usam um banco **na memória**, que começa vazio e não toca nos dados
 | POST | `/auth/login` | não | Devolve um token JWT válido por 1 dia |
 | GET | `/auth/eu` | sim | Dados do usuário logado |
 | GET | `/materias` | sim | Lista as matérias do usuário |
+| GET | `/materias/:id` | sim | Uma matéria só |
 | POST | `/materias` | sim | Cria uma matéria (`nome`) |
 | PUT | `/materias/:id` | sim | Renomeia uma matéria |
 | DELETE | `/materias/:id` | sim | Apaga uma matéria (e as avaliações dela) |
@@ -142,6 +143,7 @@ Os testes usam um banco **na memória**, que começa vazio e não toca nos dados
 | POST | `/sessoes` | sim | Registra uma sessão (`duracao_minutos`; opcionais: `data`, `materia_id`, `observacao`) |
 | PATCH | `/sessoes/:id` | sim | Atualiza só os campos enviados |
 | DELETE | `/sessoes/:id` | sim | Apaga uma sessão |
+| GET | `/calendario` | sim | Tudo o que acontece no mês (metas, avaliações, tarefas e estudo). `?mes=AAAA-MM`, padrão: mês atual |
 | GET | `/desempenho` | sim | Por matéria: média ponderada, melhor e pior resultado, e progresso dos conteúdos |
 
 Rotas com login exigem o cabeçalho `Authorization: Bearer <token>`.

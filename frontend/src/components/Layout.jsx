@@ -22,6 +22,7 @@ export default function Layout() {
           <NavLink to="/materias">Matérias</NavLink>
           <NavLink to="/tarefas">Tarefas</NavLink>
           <NavLink to="/estudo">Estudo</NavLink>
+          <NavLink to="/calendario">Calendário</NavLink>
           <NavLink to="/metas">Metas</NavLink>
         </nav>
 

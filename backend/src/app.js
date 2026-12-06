@@ -7,6 +7,7 @@ import rotasConteudos from './routes/conteudos.js';
 import rotasMetas from './routes/metas.js';
 import rotasTarefas from './routes/tarefas.js';
 import rotasSessoes from './routes/sessoes.js';
+import rotasCalendario from './routes/calendario.js';
 
 // O app MONTA a API (middlewares e rotas), mas não liga o servidor.
 // Separar isso do server.js permite que os testes usem a API sem abrir uma porta.
@@ -28,6 +29,7 @@ app.use('/conteudos', rotasConteudos);
 app.use('/metas', rotasMetas);
 app.use('/tarefas', rotasTarefas);
 app.use('/sessoes', rotasSessoes);
+app.use('/calendario', rotasCalendario);
 
 // Rota inexistente: responde em JSON, como o resto da API
 app.use((req, res) => {

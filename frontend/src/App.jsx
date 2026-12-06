@@ -10,6 +10,7 @@ import MateriaDetalhe from './pages/MateriaDetalhe.jsx';
 import Tarefas from './pages/Tarefas.jsx';
 import Estudo from './pages/Estudo.jsx';
 import Metas from './pages/Metas.jsx';
+import Calendario from './pages/Calendario.jsx';
 
 // ROTEAMENTO: cada endereço (URL) mostra uma página diferente,
 // sem recarregar o site (isso é uma SPA: Single Page Application).
@@ -30,6 +31,7 @@ export default function App() {
             <Route path="/tarefas" element={<Tarefas />} />
             <Route path="/estudo" element={<Estudo />} />
             <Route path="/metas" element={<Metas />} />
+            <Route path="/calendario" element={<Calendario />} />
           </Route>
 
           {/* Qualquer outro endereço volta para o início */}
