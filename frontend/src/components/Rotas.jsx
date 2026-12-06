@@ -22,3 +22,11 @@ export function RotaPublica({ children }) {
   if (usuario) return <Navigate to="/" replace />;
   return children;
 }
+
+// Páginas do administrador: quem não é admin volta para o painel.
+// De novo, isso só esconde a tela; quem barra de verdade é a API (403).
+export function RotaAdmin({ children }) {
+  const { usuario } = useAuth();
+  if (usuario?.papel !== 'admin') return <Navigate to="/" replace />;
+  return children;
+}

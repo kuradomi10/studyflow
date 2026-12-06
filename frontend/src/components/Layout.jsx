@@ -25,6 +25,8 @@ export default function Layout() {
           <NavLink to="/estudo">Estudo</NavLink>
           <NavLink to="/calendario">Calendário</NavLink>
           <NavLink to="/metas">Metas</NavLink>
+          {/* O link só aparece para administradores */}
+          {usuario.papel === 'admin' && <NavLink to="/admin/cursos">Admin</NavLink>}
         </nav>
 
         <div className="usuario">

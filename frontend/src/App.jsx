@@ -1,7 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router';
 import { AuthProvider } from './contexts/AuthContext.jsx';
-import { RotaProtegida, RotaPublica } from './components/Rotas.jsx';
+import { RotaProtegida, RotaPublica, RotaAdmin } from './components/Rotas.jsx';
 import Layout from './components/Layout.jsx';
 import Login from './pages/Login.jsx';
 import Cadastro from './pages/Cadastro.jsx';
@@ -20,6 +20,8 @@ const Calendario = lazy(() => import('./pages/Calendario.jsx'));
 const ConfirmarEmail = lazy(() => import('./pages/ConfirmarEmail.jsx'));
 const EsqueciSenha = lazy(() => import('./pages/EsqueciSenha.jsx'));
 const RedefinirSenha = lazy(() => import('./pages/RedefinirSenha.jsx'));
+const AdminCursos = lazy(() => import('./pages/admin/AdminCursos.jsx'));
+const AdminCurso = lazy(() => import('./pages/admin/AdminCurso.jsx'));
 
 // Páginas lazy fora do Layout precisam do próprio Suspense
 const Carregar = ({ children }) => <Suspense fallback={<p className="carregando">Carregando…</p>}>{children}</Suspense>;
@@ -48,6 +50,8 @@ export default function App() {
             <Route path="/estudo" element={<Estudo />} />
             <Route path="/metas" element={<Metas />} />
             <Route path="/calendario" element={<Calendario />} />
+            <Route path="/admin/cursos" element={<RotaAdmin><AdminCursos /></RotaAdmin>} />
+            <Route path="/admin/cursos/:id" element={<RotaAdmin><AdminCurso /></RotaAdmin>} />
           </Route>
 
           {/* Qualquer outro endereço volta para o início */}
