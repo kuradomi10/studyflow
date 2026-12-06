@@ -5,7 +5,10 @@ O **StudyFlow** é uma plataforma que ajuda estudantes a organizar a rotina de e
 - **Estudantes do ensino regular**, que precisam controlar matérias, notas, trabalhos e prazos.
 - **Vestibulandos**, que precisam acompanhar simulados, redações, conteúdos e a contagem regressiva até a prova.
 
->  Projeto em desenvolvimento.
+**🌐 Acesse: [studyflow-66u1.onrender.com](https://studyflow-66u1.onrender.com)**: crie uma conta e experimente.
+O site está no plano gratuito do Render: se ninguém acessou nos últimos 15 minutos, a primeira visita pode levar até 1 minuto para carregar.
+
+>  Projeto em desenvolvimento: a Fase 1 está completa e publicada.
 
 | Login | Cadastro com validação | Painel |
 |---|---|---|
