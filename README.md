@@ -102,7 +102,9 @@ O projeto sobe como **um serviço no Render** + **um banco PostgreSQL no Neon**,
 2. No [Render](https://render.com), escolha **New → Blueprint** e selecione este repositório.
 3. Quando o Render pedir `DATABASE_URL`, cole a connection string do Neon.
    O `JWT_SECRET` é gerado automaticamente.
-4. Pronto: a cada push na `main`, o Render publica a versão nova.
+4. Para os e-mails (confirmação e senha), crie uma conta grátis no [Brevo](https://www.brevo.com), cadastre um remetente e uma chave de API, e preencha `BREVO_API_KEY` e `EMAIL_REMETENTE` no Render.
+   Sem elas o site funciona, mas as contas novas entram sem confirmar o e-mail.
+5. Pronto: a cada push na `main`, o Render publica a versão nova.
 
 As tabelas são criadas sozinhas na primeira execução. No plano gratuito do Render, o serviço "dorme" depois de 15 minutos sem uso, e a primeira visita seguinte leva cerca de um minuto para acordá-lo.
 
@@ -123,7 +125,7 @@ cd backend
 npm test
 ```
 
-São **56 testes automatizados** (Vitest + Supertest):
+São **68 testes automatizados** (Vitest + Supertest):
 
 - **Unitários** (`tests/unit`): funções de data e de tempo, incluindo ano bissexto, virada de ano e fuso horário.
 - **Integração** (`tests/api`): a API inteira, como um cliente usaria. Cobrem validações, cálculos (média ponderada, resumo de estudo), ordenação e, principalmente, que **um usuário nunca acessa os dados de outro**.
@@ -136,8 +138,12 @@ Todas as rotas começam com **`/api`** (ex: `POST /api/auth/login`).
 
 | Método | Rota | Login? | Descrição |
 |---|---|---|---|
-| POST | `/auth/cadastro` | não | Cria um usuário (`nome`, `email`, `senha` com 8+ caracteres) |
-| POST | `/auth/login` | não | Devolve um token JWT válido por 1 dia |
+| POST | `/auth/cadastro` | não | Cria um usuário (`nome`, `email`, `senha` com 8+ caracteres, letra e número) e envia o e-mail de confirmação |
+| POST | `/auth/login` | não | Devolve um token JWT válido por 1 dia (403 `EMAIL_NAO_CONFIRMADO` se faltar confirmar) |
+| POST | `/auth/confirmar-email` | não | Confirma o e-mail com o `token` do link e já devolve o login |
+| POST | `/auth/reenviar-confirmacao` | não | Manda o link de confirmação de novo (no máximo 1 por minuto) |
+| POST | `/auth/esqueci-senha` | não | Manda um link para criar uma senha nova (vale 1 hora) |
+| POST | `/auth/redefinir-senha` | não | Troca a senha com o `token` do link e encerra as sessões abertas |
 | GET | `/auth/eu` | sim | Dados do usuário logado |
 | GET | `/materias` | sim | Lista as matérias do usuário |
 | GET | `/materias/:id` | sim | Uma matéria só |
@@ -192,6 +198,11 @@ Exemplo de avaliação (serve para prova, trabalho, simulado e redação):
 - Senhas guardadas apenas como hash **bcrypt**, nunca em texto puro
 - Autenticação com **JWT**; o segredo fica no `.env`, que não vai para o GitHub
 - Consultas SQL com parâmetros, protegendo contra **SQL Injection**
+- **Confirmação de e-mail**: a conta só entra depois de clicar no link enviado (via API do Brevo)
+- **Recuperação de senha** por link de uso único que expira em 1 hora; ao trocar a senha, todas as sessões abertas são encerradas e o dono recebe um aviso
+- Os links guardam só o **hash SHA-256** do token no banco: quem ler o banco não consegue usá-los
+- Respostas iguais para e-mail existente ou não em "esqueci a senha", para não revelar quem tem conta
+- Senha com no mínimo 8 caracteres, com letra e número (conferida no front e na API)
 - **Limite de tentativas** no login e no cadastro (20 a cada 15 minutos por IP), contra quem tenta adivinhar senhas
 - Em produção, segredo e endereço do banco ficam nas variáveis de ambiente do Render, fora do código
 - Cada usuário só enxerga e altera os próprios dados

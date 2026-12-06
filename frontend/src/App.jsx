@@ -1,4 +1,4 @@
-import { lazy } from 'react';
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router';
 import { AuthProvider } from './contexts/AuthContext.jsx';
 import { RotaProtegida, RotaPublica } from './components/Rotas.jsx';
@@ -17,6 +17,12 @@ const Tarefas = lazy(() => import('./pages/Tarefas.jsx'));
 const Estudo = lazy(() => import('./pages/Estudo.jsx'));
 const Metas = lazy(() => import('./pages/Metas.jsx'));
 const Calendario = lazy(() => import('./pages/Calendario.jsx'));
+const ConfirmarEmail = lazy(() => import('./pages/ConfirmarEmail.jsx'));
+const EsqueciSenha = lazy(() => import('./pages/EsqueciSenha.jsx'));
+const RedefinirSenha = lazy(() => import('./pages/RedefinirSenha.jsx'));
+
+// Páginas lazy fora do Layout precisam do próprio Suspense
+const Carregar = ({ children }) => <Suspense fallback={<p className="carregando">Carregando…</p>}>{children}</Suspense>;
 
 // ROTEAMENTO: cada endereço (URL) mostra uma página diferente,
 // sem recarregar o site (isso é uma SPA: Single Page Application).
@@ -27,6 +33,10 @@ export default function App() {
         <Routes>
           <Route path="/login" element={<RotaPublica><Login /></RotaPublica>} />
           <Route path="/cadastro" element={<RotaPublica><Cadastro /></RotaPublica>} />
+          <Route path="/esqueci-senha" element={<RotaPublica><Carregar><EsqueciSenha /></Carregar></RotaPublica>} />
+          {/* Abertas pelos links do e-mail: funcionam logado ou não */}
+          <Route path="/confirmar-email" element={<Carregar><ConfirmarEmail /></Carregar>} />
+          <Route path="/redefinir-senha" element={<Carregar><RedefinirSenha /></Carregar>} />
 
           {/* Rotas ANINHADAS: todas usam o mesmo Layout (menu no topo),
               e a página de cada uma aparece no lugar do <Outlet /> */}

@@ -158,6 +158,32 @@ await conexao.exec(`
     observacao      TEXT
   );
 
+  -- ---------- Confirmação de e-mail e redefinição de senha ----------
+  -- "Migração": ALTER TABLE ... IF NOT EXISTS acrescenta colunas num banco que já existe.
+  --
+  -- email_confirmado_em: quando o aluno clicou no link de confirmação (null = ainda não).
+  --   O DEFAULT now() só vale no momento em que a coluna é criada: assim as contas que JÁ
+  --   existiam ficam confirmadas (não trancamos ninguém para fora). Logo em seguida o
+  --   default é removido, e as contas novas nascem sem confirmação.
+  ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS email_confirmado_em TIMESTAMPTZ DEFAULT now();
+  ALTER TABLE usuarios ALTER COLUMN email_confirmado_em DROP DEFAULT;
+
+  -- versao_token: vai dentro do token de login (JWT). Ao trocar a senha, a versão sobe
+  -- e todos os logins antigos (em outros aparelhos, por exemplo) deixam de valer.
+  ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS versao_token INTEGER NOT NULL DEFAULT 0;
+
+  -- Tokens dos links enviados por e-mail. Guardamos só o hash (ver utils/tokens.js).
+  -- Cada token vale para um tipo, expira e só pode ser usado uma vez (usado_em).
+  CREATE TABLE IF NOT EXISTS tokens_email (
+    id         INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+    tipo       TEXT NOT NULL CHECK (tipo IN ('confirmacao', 'redefinicao')),
+    token_hash TEXT NOT NULL UNIQUE,
+    expira_em  TIMESTAMPTZ NOT NULL,
+    usado_em   TIMESTAMPTZ,
+    criado_em  TIMESTAMPTZ NOT NULL DEFAULT now()
+  );
+
   -- Índices nas colunas usadas para filtrar por dono: deixam as buscas rápidas
   -- mesmo com muitos usuários
   CREATE INDEX IF NOT EXISTS idx_materias_usuario ON materias (usuario_id);
@@ -166,6 +192,7 @@ await conexao.exec(`
   CREATE INDEX IF NOT EXISTS idx_metas_usuario ON metas (usuario_id);
   CREATE INDEX IF NOT EXISTS idx_tarefas_usuario ON tarefas (usuario_id);
   CREATE INDEX IF NOT EXISTS idx_sessoes_usuario_data ON sessoes_estudo (usuario_id, data);
+  CREATE INDEX IF NOT EXISTS idx_tokens_usuario ON tokens_email (usuario_id, tipo);
 `);
 
 export default db;

@@ -24,3 +24,8 @@ services:
       # Colado na hora de criar o serviço (vem do Neon); nunca vai para o GitHub
       - key: DATABASE_URL
         sync: false
+      # E-mails de confirmação e de senha (Brevo, grátis). Preenchidos no painel do Render
+      - key: BREVO_API_KEY
+        sync: false
+      - key: EMAIL_REMETENTE
+        sync: false

@@ -1,13 +1,23 @@
 // Funções de apoio usadas por todos os testes de API.
 import request from 'supertest';
 import app from '../../src/app.js';
+import { emailsEnviados } from '../../src/servicos/email.js';
 
 // O supertest faz requisições direto no app, sem ligar o servidor numa porta.
 export const api = () => request(app);
 
 let contador = 0;
 
-// Cria um usuário novo, faz login e devolve o cabeçalho de autenticação pronto.
+// Nos testes nenhum e-mail sai de verdade: eles ficam numa caixa de saída na memória.
+// Esta função acha o último e-mail enviado para um endereço e tira o token do link.
+export function tokenDoUltimoEmail(para) {
+  const email = emailsEnviados().findLast((e) => e.para === para);
+  if (!email?.link) throw new Error(`Nenhum e-mail com link para ${para}`);
+  return new URL(email.link).searchParams.get('token');
+}
+
+// Cria um usuário novo, confirma o e-mail (como se clicasse no link)
+// e devolve o cabeçalho de autenticação pronto.
 // Cada chamada gera um e-mail diferente, então os testes não atrapalham uns aos outros.
 export async function criarUsuarioLogado(nome = 'Aluno') {
   contador++;
@@ -15,11 +25,14 @@ export async function criarUsuarioLogado(nome = 'Aluno') {
   const senha = 'senha-de-teste-123';
 
   await api().post('/api/auth/cadastro').send({ nome, email, senha }).expect(201);
-  const login = await api().post('/api/auth/login').send({ email, senha }).expect(200);
+  const confirmacao = await api()
+    .post('/api/auth/confirmar-email')
+    .send({ token: tokenDoUltimoEmail(email) })
+    .expect(200);
 
   return {
-    usuario: login.body.usuario,
-    auth: { Authorization: `Bearer ${login.body.token}` },
+    usuario: confirmacao.body.usuario,
+    auth: { Authorization: `Bearer ${confirmacao.body.token}` },
   };
 }
 

@@ -157,6 +157,61 @@ input:focus {
   font-size: 0.9rem;
 }
 
+.cartao-auth small.ok {
+  color: var(--cor-sucesso);
+  font-weight: 600;
+}
+
+.link-discreto {
+  display: block;
+  margin-top: 0.4rem;
+  text-align: right;
+  font-size: 0.85rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.aviso-sucesso {
+  margin: 0;
+  padding: 0.6rem 0.8rem;
+  border-radius: 8px;
+  background: #e8f5ec;
+  color: #15803d;
+  font-size: 0.9rem;
+}
+
+/* Botão com cara de link (ex: "Reenviar e-mail" dentro de um aviso) */
+.botao-link {
+  background: none;
+  border: none;
+  padding: 0;
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.botao-link:hover:not(:disabled) {
+  background: none;
+}
+
+/* Link com cara de botão principal */
+a.botao {
+  display: block;
+  text-align: center;
+  padding: 0.7rem 1rem;
+  border-radius: 8px;
+  background: var(--cor-principal);
+  color: #fff;
+  text-decoration: none;
+}
+
+.icone-grande {
+  font-size: 3rem;
+  text-align: center;
+  line-height: 1;
+}
+
 .troca {
   margin: 0;
   text-align: center;

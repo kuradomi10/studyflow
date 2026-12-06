@@ -59,5 +59,8 @@ for (const [tabela, colunas] of Object.entries(TABELAS)) {
   console.log(`${tabela}: ${linhas.length} linha(s) copiada(s)`);
 }
 
+// Quem já tinha conta antes da confirmação por e-mail existir continua podendo entrar
+await db.executar('UPDATE usuarios SET email_confirmado_em = criado_em WHERE email_confirmado_em IS NULL');
+
 console.log('Migração concluída.');
 process.exit(0);

@@ -31,15 +31,22 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener(EVENTO_SESSAO_EXPIRADA, aoExpirar); // "limpeza" ao desmontar
   }, []);
 
-  async function entrar(email, senha) {
-    const resposta = await chamarApi('/auth/login', { metodo: 'POST', corpo: { email, senha } });
-    salvarToken(resposta.token);
-    setUsuario(resposta.usuario);
+  // Guarda o login recebido da API (no login normal ou ao confirmar o e-mail)
+  function iniciarSessao({ token, usuario: dadosDoUsuario }) {
+    salvarToken(token);
+    setUsuario(dadosDoUsuario);
   }
 
+  async function entrar(email, senha) {
+    iniciarSessao(await chamarApi('/auth/login', { metodo: 'POST', corpo: { email, senha } }));
+  }
+
+  // Cria a conta. Se o site exigir confirmação por e-mail, NÃO entra ainda:
+  // devolve a resposta para a tela mostrar "confira seu e-mail".
   async function cadastrar(nome, email, senha) {
-    await chamarApi('/auth/cadastro', { metodo: 'POST', corpo: { nome, email, senha } });
-    await entrar(email, senha); // já entra direto depois de criar a conta
+    const conta = await chamarApi('/auth/cadastro', { metodo: 'POST', corpo: { nome, email, senha } });
+    if (!conta.precisa_confirmar) await entrar(email, senha);
+    return conta;
   }
 
   function sair() {
@@ -48,7 +55,7 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext value={{ usuario, carregando, entrar, cadastrar, sair }}>
+    <AuthContext value={{ usuario, carregando, entrar, cadastrar, sair, iniciarSessao }}>
       {children}
     </AuthContext>
   );

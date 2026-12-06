@@ -12,11 +12,13 @@ export const lerToken = () => localStorage.getItem(CHAVE_DO_TOKEN);
 export const salvarToken = (token) => localStorage.setItem(CHAVE_DO_TOKEN, token);
 export const apagarToken = () => localStorage.removeItem(CHAVE_DO_TOKEN);
 
-// Erro com a mensagem amigável que a API mandou, mais o código HTTP
+// Erro com a mensagem amigável que a API mandou, o código HTTP
+// e, às vezes, um código de situação (ex: 'EMAIL_NAO_CONFIRMADO')
 export class ErroApi extends Error {
-  constructor(mensagem, status) {
+  constructor(mensagem, status, codigo) {
     super(mensagem);
     this.status = status;
+    this.codigo = codigo;
   }
 }
 
@@ -58,7 +60,7 @@ export async function chamarApi(caminho, { metodo = 'GET', corpo } = {}) {
   if (!resposta.ok) {
     // Sem corpo JSON num erro 5xx = o proxy não alcançou a API
     if (!dados && resposta.status >= 500) throw new ErroApi(SEM_CONEXAO, resposta.status);
-    throw new ErroApi(dados?.erro ?? 'Algo deu errado. Tente novamente.', resposta.status);
+    throw new ErroApi(dados?.erro ?? 'Algo deu errado. Tente novamente.', resposta.status, dados?.codigo);
   }
   return dados;
 }
