@@ -31,3 +31,12 @@ export async function autenticar(req, res, next) {
   req.usuario = { id: dados.id, papel: usuario.papel };
   next(); // tudo certo: segue para a rota
 }
+
+// Usado DEPOIS do autenticar, nas rotas do administrador.
+// 401 = não sei quem você é; 403 = sei quem você é, mas você não pode fazer isso.
+export function exigirAdmin(req, res, next) {
+  if (req.usuario?.papel !== 'admin') {
+    return res.status(403).json({ erro: 'Apenas administradores podem fazer isso.' });
+  }
+  next();
+}

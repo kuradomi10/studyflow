@@ -41,3 +41,9 @@ export async function criarMateria(auth, nome = 'Matemática') {
   const resposta = await api().post('/api/materias').set(auth).send({ nome }).expect(201);
   return resposta.body.id;
 }
+
+// Promove um usuário a administrador direto no banco (como o script tornar-admin faz)
+export async function tornarAdmin(usuario) {
+  const { default: db } = await import('../../src/database.js');
+  await db.executar("UPDATE usuarios SET papel = 'admin' WHERE id = ?", [usuario.id]);
+}

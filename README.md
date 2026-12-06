@@ -30,9 +30,9 @@ O site está no plano gratuito do Render: se ninguém acessou nos últimos 15 mi
 
 ### Fase 2 – Cursinho
 
-- [ ] Perfis de acesso: aluno e administrador
-- [ ] Administrador cria cursos, módulos e aulas
-- [ ] Aluno acompanha o próprio progresso nas aulas
+- [x] Perfis de acesso: aluno e administrador (API)
+- [x] Administrador cria cursos, módulos e aulas (API; telas em andamento)
+- [x] Aluno acompanha o próprio progresso nas aulas (API; telas em andamento)
 
 ### Fase 3 – Estudo com IA
 
@@ -126,7 +126,7 @@ cd backend
 npm test
 ```
 
-São **68 testes automatizados** (Vitest + Supertest):
+São **80 testes automatizados** (Vitest + Supertest):
 
 - **Unitários** (`tests/unit`): funções de data e de tempo, incluindo ano bissexto, virada de ano e fuso horário.
 - **Integração** (`tests/api`): a API inteira, como um cliente usaria. Cobrem validações, cálculos (média ponderada, resumo de estudo), ordenação e, principalmente, que **um usuário nunca acessa os dados de outro**.
@@ -175,6 +175,26 @@ Todas as rotas começam com **`/api`** (ex: `POST /api/auth/login`).
 | DELETE | `/sessoes/:id` | sim | Apaga uma sessão |
 | GET | `/calendario` | sim | Tudo o que acontece no mês (metas, avaliações, tarefas e estudo). `?mes=AAAA-MM`, padrão: mês atual |
 | GET | `/desempenho` | sim | Por matéria: média ponderada, melhor e pior resultado, e progresso dos conteúdos |
+| GET | `/cursos` | sim | Cursos publicados, com o progresso do aluno (`total_aulas`, `aulas_concluidas`, `percentual`) |
+| GET | `/cursos/:id` | sim | Curso com módulos e aulas em ordem, marcando as concluídas |
+| GET | `/aulas/:id` | sim | Aula para assistir (texto, vídeo do YouTube), com `anterior_id` e `proxima_id` |
+| PUT / DELETE | `/aulas/:id/concluida` | sim | Marca / desmarca a aula como concluída |
+
+**Rotas do administrador** (`/admin/...`, exigem papel `admin`; aluno recebe 403):
+
+| Método | Rota | Descrição |
+|---|---|---|
+| GET / POST | `/admin/cursos` | Lista todos os cursos (com totais) / cria um curso (`titulo`, `descricao?`, `publicado?`; nasce como rascunho) |
+| GET / PATCH / DELETE | `/admin/cursos/:id` | Curso completo para editar / altera / apaga com tudo dentro |
+| GET | `/admin/cursos/:id/alunos` | Quem está fazendo o curso e quanto avançou |
+| POST | `/admin/cursos/:id/modulos` | Novo módulo no fim do curso (`titulo`) |
+| PATCH / DELETE | `/admin/modulos/:id` | Renomeia, muda a `ordem` ou apaga |
+| POST | `/admin/modulos/:id/aulas` | Nova aula (`titulo`, `conteudo?`, `video?` = link do YouTube, `duracao_minutos?`) |
+| PATCH / DELETE | `/admin/aulas/:id` | Altera (null apaga um campo opcional) ou apaga |
+
+**Como virar administrador:** não existe tela para isso, de propósito (ninguém consegue se promover pelo site). Crie a conta normalmente e depois:
+- no desenvolvimento: `cd backend && npm run tornar-admin -- seu@email.com`
+- em produção: no **SQL Editor do Neon**, rode `UPDATE usuarios SET papel = 'admin' WHERE email = 'seu@email.com';`
 
 Rotas com login exigem o cabeçalho `Authorization: Bearer <token>`.
 
@@ -207,3 +227,5 @@ Exemplo de avaliação (serve para prova, trabalho, simulado e redação):
 - **Limite de tentativas** no login e no cadastro (20 a cada 15 minutos por IP), contra quem tenta adivinhar senhas
 - Em produção, segredo e endereço do banco ficam nas variáveis de ambiente do Render, fora do código
 - Cada usuário só enxerga e altera os próprios dados
+- Perfis de acesso: rotas de administrador conferem o papel **no banco** a cada pedido (rebaixar alguém corta o acesso na hora)
+- Vídeos: o banco guarda só o código do vídeo do YouTube, nunca um link qualquer; o player é montado pelo site

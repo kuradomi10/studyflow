@@ -9,7 +9,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "migrar-sqlite": "node --env-file-if-exists=.env scripts/migrar-sqlite.js",
-    "demo-banco": "node scripts/demo-pglite.js"
+    "demo-banco": "node scripts/demo-pglite.js",
+    "tornar-admin": "node --env-file-if-exists=.env scripts/tornar-admin.js"
   },
   "keywords": [],
   "author": "",

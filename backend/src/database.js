@@ -195,6 +195,47 @@ await conexao.exec(`
     criado_em  TIMESTAMPTZ NOT NULL DEFAULT now()
   );
 
+  -- ---------- Fase 2: cursinho ----------
+  -- Hierarquia: curso → módulos → aulas. Só o administrador cria e edita.
+  -- O aluno só enxerga cursos com publicado = true.
+  -- ordem: posição do módulo no curso (e da aula no módulo); empates saem pelo id.
+  -- youtube_id: guardamos só o código do vídeo (11 caracteres), nunca um link qualquer.
+  --   O site monta o player a partir dele, então ninguém consegue embutir outra página.
+  CREATE TABLE IF NOT EXISTS cursos (
+    id         INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    titulo     TEXT NOT NULL,
+    descricao  TEXT,
+    publicado  BOOLEAN NOT NULL DEFAULT false,
+    criado_por INTEGER REFERENCES usuarios(id) ON DELETE SET NULL,
+    criado_em  TIMESTAMPTZ NOT NULL DEFAULT now()
+  );
+
+  CREATE TABLE IF NOT EXISTS modulos (
+    id       INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    curso_id INTEGER NOT NULL REFERENCES cursos(id) ON DELETE CASCADE,
+    titulo   TEXT NOT NULL,
+    ordem    INTEGER NOT NULL DEFAULT 0
+  );
+
+  CREATE TABLE IF NOT EXISTS aulas (
+    id              INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    modulo_id       INTEGER NOT NULL REFERENCES modulos(id) ON DELETE CASCADE,
+    titulo          TEXT NOT NULL,
+    conteudo        TEXT,
+    youtube_id      TEXT CHECK (youtube_id ~ '^[A-Za-z0-9_-]{11}$'),
+    duracao_minutos INTEGER CHECK (duracao_minutos BETWEEN 1 AND 1440),
+    ordem           INTEGER NOT NULL DEFAULT 0
+  );
+
+  -- Progresso: uma linha por aula que o aluno marcou como concluída.
+  -- A chave primária dupla impede marcar a mesma aula duas vezes.
+  CREATE TABLE IF NOT EXISTS aulas_concluidas (
+    usuario_id   INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+    aula_id      INTEGER NOT NULL REFERENCES aulas(id) ON DELETE CASCADE,
+    concluida_em TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (usuario_id, aula_id)
+  );
+
   -- Índices nas colunas usadas para filtrar por dono: deixam as buscas rápidas
   -- mesmo com muitos usuários
   CREATE INDEX IF NOT EXISTS idx_materias_usuario ON materias (usuario_id);
@@ -204,6 +245,9 @@ await conexao.exec(`
   CREATE INDEX IF NOT EXISTS idx_tarefas_usuario ON tarefas (usuario_id);
   CREATE INDEX IF NOT EXISTS idx_sessoes_usuario_data ON sessoes_estudo (usuario_id, data);
   CREATE INDEX IF NOT EXISTS idx_tokens_usuario ON tokens_email (usuario_id, tipo);
+  CREATE INDEX IF NOT EXISTS idx_modulos_curso ON modulos (curso_id);
+  CREATE INDEX IF NOT EXISTS idx_aulas_modulo ON aulas (modulo_id);
+  CREATE INDEX IF NOT EXISTS idx_aulas_concluidas_aula ON aulas_concluidas (aula_id);
 `);
 
 export default db;
