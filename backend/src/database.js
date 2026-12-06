@@ -21,12 +21,23 @@ const CONVERSORES = {
   1700: Number, // NUMERIC (resultado de ROUND) → número
 };
 
+// O Neon entrega a URL com sslmode=require. A biblioteca pg já trata isso como
+// verify-full (confere o certificado do servidor), mas avisa que vai mudar.
+// Deixamos explícito o modo mais seguro, que é o comportamento atual.
+function urlComSslExplicito(endereco) {
+  const url = new URL(endereco);
+  if (['prefer', 'require', 'verify-ca'].includes(url.searchParams.get('sslmode'))) {
+    url.searchParams.set('sslmode', 'verify-full');
+  }
+  return url.toString();
+}
+
 function criarConexao() {
   if (process.env.DATABASE_URL) {
     for (const [oid, converter] of Object.entries(CONVERSORES)) {
       pg.types.setTypeParser(Number(oid), converter);
     }
-    const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 5 });
+    const pool = new pg.Pool({ connectionString: urlComSslExplicito(process.env.DATABASE_URL), max: 5 });
     return {
       query: async (sql, parametros) => {
         const resultado = await pool.query(sql, parametros);
