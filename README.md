@@ -104,6 +104,7 @@ O projeto sobe como **um serviço no Render** + **um banco PostgreSQL no Neon**,
    O `JWT_SECRET` é gerado automaticamente.
 4. Para os e-mails (confirmação e senha), crie uma conta grátis no [Brevo](https://www.brevo.com), cadastre um remetente e uma chave de API, e preencha `BREVO_API_KEY` e `EMAIL_REMETENTE` no Render.
    Sem elas o site funciona, mas as contas novas entram sem confirmar o e-mail.
+   Use uma chave **restrita** (só "E-mails transacionais"). Ela expira após 90 dias sem uso: se os e-mails pararem, gere outra.
 5. Pronto: a cada push na `main`, o Render publica a versão nova.
 
 As tabelas são criadas sozinhas na primeira execução. No plano gratuito do Render, o serviço "dorme" depois de 15 minutos sem uso, e a primeira visita seguinte leva cerca de um minuto para acordá-lo.
