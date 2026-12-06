@@ -17,26 +17,26 @@ router.use(autenticar);
 // Os conteúdos são contados em SUBCONSULTAS, e não com outro JOIN.
 // Motivo: juntar avaliações E conteúdos no mesmo JOIN multiplica as linhas
 // (3 avaliações × 4 conteúdos = 12 linhas), e as somas e contagens sairiam erradas.
-router.get('/', (req, res) => {
-  const resumo = db
-    .prepare(
-      `SELECT
+router.get('/', async (req, res) => {
+  // ::numeric → o ROUND do Postgres com casas decimais precisa do tipo NUMERIC
+  const resumo = await db.todos(
+    `SELECT
          m.id   AS materia_id,
          m.nome AS materia,
          COUNT(a.id) AS total_avaliacoes,
-         ROUND(SUM(a.valor_obtido * 100.0 / a.valor_maximo * a.peso) / SUM(a.peso), 1) AS media_percentual,
-         ROUND(MAX(a.valor_obtido * 100.0 / a.valor_maximo), 1) AS melhor_percentual,
-         ROUND(MIN(a.valor_obtido * 100.0 / a.valor_maximo), 1) AS pior_percentual,
+         ROUND((SUM(a.valor_obtido * 100 / a.valor_maximo * a.peso) / SUM(a.peso))::numeric, 1) AS media_percentual,
+         ROUND(MAX(a.valor_obtido * 100 / a.valor_maximo)::numeric, 1) AS melhor_percentual,
+         ROUND(MIN(a.valor_obtido * 100 / a.valor_maximo)::numeric, 1) AS pior_percentual,
          (SELECT COUNT(*) FROM conteudos c WHERE c.materia_id = m.id) AS total_conteudos,
-         (SELECT COUNT(*) FROM conteudos c WHERE c.materia_id = m.id AND c.revisado = 1) AS conteudos_revisados,
-         (SELECT ROUND(AVG(c.revisado) * 100, 1) FROM conteudos c WHERE c.materia_id = m.id) AS progresso_conteudos
+         (SELECT COUNT(*) FROM conteudos c WHERE c.materia_id = m.id AND c.revisado) AS conteudos_revisados,
+         (SELECT ROUND(AVG(c.revisado::int) * 100, 1) FROM conteudos c WHERE c.materia_id = m.id) AS progresso_conteudos
        FROM materias m
        LEFT JOIN avaliacoes a ON a.materia_id = m.id
        WHERE m.usuario_id = ?
        GROUP BY m.id
        ORDER BY m.nome`,
-    )
-    .all(req.usuario.id);
+    [req.usuario.id],
+  );
 
   res.json(resumo);
 });

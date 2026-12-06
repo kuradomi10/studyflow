@@ -40,18 +40,23 @@ O **StudyFlow** é uma plataforma que ajuda estudantes a organizar a rotina de e
 
 | Camada | Tecnologia |
 |---|---|
-| Back-end | Node.js + Express (JavaScript) |
-| Banco de dados | SQLite (desenvolvimento) e PostgreSQL (produção) |
-| Front-end | React + Vite |
+| Back-end | Node.js + Express (JavaScript), com limite de tentativas no login |
+| Banco de dados | PostgreSQL: Neon em produção e PGlite (Postgres embutido) no desenvolvimento e nos testes |
+| Front-end | React + Vite + React Router, com páginas carregadas sob demanda (lazy loading) |
 | Gráficos | Recharts |
 | Testes | Vitest + Supertest, rodando no GitHub Actions |
+| Hospedagem | Render (site + API num só serviço) |
 | Versionamento | Git + GitHub |
 
 ##  Arquitetura
 
 ```
-Front-end (React)  ──HTTP/JSON──▶  Back-end (API Express)  ──SQL──▶  Banco de dados
+Navegador ──▶ Servidor Express ──┬── /api/...  → API REST (JSON) ──SQL──▶ PostgreSQL
+                                 └── /, /materias, /tarefas... → site React (frontend/dist)
 ```
+
+Em produção um único servidor entrega o site e a API: sem CORS e com um endereço só.
+No desenvolvimento, o Vite (porta 5173) repassa as chamadas `/api` para a API (porta 3000).
 
 ##  Backlog de ideias
 
@@ -61,7 +66,7 @@ Ideias novas entram aqui e só são desenvolvidas depois que o MVP estiver pront
 
 ##  Como executar
 
-Pré-requisito: [Node.js](https://nodejs.org) 22.13 ou mais recente (o banco usa o SQLite embutido no Node).
+Pré-requisito: [Node.js](https://nodejs.org) 24 ou mais recente. **Não precisa instalar banco de dados**: no desenvolvimento a API usa o [PGlite](https://pglite.dev), um PostgreSQL completo que roda dentro do próprio Node (os dados ficam em `backend/dados/`).
 
 São dois programas, cada um no seu terminal.
 
@@ -74,7 +79,7 @@ cp .env.example .env   # depois troque o JWT_SECRET por um valor aleatório
 npm run dev
 ```
 
-A API sobe em `http://localhost:3000`.
+A API sobe em `http://localhost:3000/api`.
 
 **2. Site (front-end):**
 
@@ -86,13 +91,26 @@ npm run dev
 
 Abra `http://localhost:5173` no navegador e crie sua conta.
 
+## 🚀 Publicação (deploy)
+
+O projeto sobe como **um serviço no Render** + **um banco PostgreSQL no Neon**, ambos com plano gratuito. A configuração está em [`render.yaml`](render.yaml).
+
+1. No [Neon](https://neon.tech), crie um projeto e copie a *connection string* (`postgresql://...`).
+2. No [Render](https://render.com), escolha **New → Blueprint** e selecione este repositório.
+3. Quando o Render pedir `DATABASE_URL`, cole a connection string do Neon.
+   O `JWT_SECRET` é gerado automaticamente.
+4. Pronto: a cada push na `main`, o Render publica a versão nova.
+
+As tabelas são criadas sozinhas na primeira execução. No plano gratuito do Render, o serviço "dorme" depois de 15 minutos sem uso, e a primeira visita seguinte leva cerca de um minuto para acordá-lo.
+
 ## 📁 Estrutura do projeto
 
 ```
 studyflow/
-├── backend/    ← API REST (Node.js + Express + SQLite), com testes em backend/tests
+├── backend/    ← API REST (Node.js + Express + PostgreSQL), com testes em backend/tests
 ├── frontend/   ← interface web (React + Vite)
-└── docs/       ← imagens usadas neste README
+├── docs/       ← imagens usadas neste README
+└── render.yaml ← configuração da publicação no Render
 ```
 
 ## 🧪 Testes
@@ -102,14 +120,16 @@ cd backend
 npm test
 ```
 
-São **55 testes automatizados** (Vitest + Supertest):
+São **56 testes automatizados** (Vitest + Supertest):
 
 - **Unitários** (`tests/unit`): funções de data e de tempo, incluindo ano bissexto, virada de ano e fuso horário.
 - **Integração** (`tests/api`): a API inteira, como um cliente usaria. Cobrem validações, cálculos (média ponderada, resumo de estudo), ordenação e, principalmente, que **um usuário nunca acessa os dados de outro**.
 
-Os testes usam um banco **na memória**, que começa vazio e não toca nos dados reais. A cada push, o **GitHub Actions** roda todos eles automaticamente.
+Os testes usam um PostgreSQL (PGlite) **na memória**, que começa vazio e não toca nos dados reais. A cada push, o **GitHub Actions** roda todos eles automaticamente.
 
 ## 📡 Endpoints da API
+
+Todas as rotas começam com **`/api`** (ex: `POST /api/auth/login`).
 
 | Método | Rota | Login? | Descrição |
 |---|---|---|---|
@@ -168,5 +188,7 @@ Exemplo de avaliação (serve para prova, trabalho, simulado e redação):
 
 - Senhas guardadas apenas como hash **bcrypt**, nunca em texto puro
 - Autenticação com **JWT**; o segredo fica no `.env`, que não vai para o GitHub
-- Consultas SQL com parâmetros (`?`), protegendo contra **SQL Injection**
+- Consultas SQL com parâmetros, protegendo contra **SQL Injection**
+- **Limite de tentativas** no login e no cadastro (20 a cada 15 minutos por IP), contra quem tenta adivinhar senhas
+- Em produção, segredo e endereço do banco ficam nas variáveis de ambiente do Render, fora do código
 - Cada usuário só enxerga e altera os próprios dados

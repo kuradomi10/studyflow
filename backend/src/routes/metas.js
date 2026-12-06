@@ -71,59 +71,49 @@ function validarMeta(corpo, parcial) {
 }
 
 function buscarMetaDoUsuario(id, usuarioId) {
-  return db.prepare(`SELECT ${CAMPOS} FROM metas WHERE id = ? AND usuario_id = ?`).get(id, usuarioId);
+  return db.um(`SELECT ${CAMPOS} FROM metas WHERE id = ? AND usuario_id = ?`, [id, usuarioId]);
 }
 
 // GET /metas → todas as metas do usuário, da mais próxima para a mais distante
-router.get('/', (req, res) => {
+router.get('/', async (req, res) => {
   const hoje = hojeNoFuso();
-  const metas = db
-    .prepare(`SELECT ${CAMPOS} FROM metas WHERE usuario_id = ? ORDER BY data_prova, id`)
-    .all(req.usuario.id);
+  const metas = await db.todos(`SELECT ${CAMPOS} FROM metas WHERE usuario_id = ? ORDER BY data_prova, id`, [
+    req.usuario.id,
+  ]);
   res.json(metas.map((meta) => formatar(meta, hoje)));
 });
 
 // GET /metas/proxima → a próxima prova que ainda não passou (para o painel).
 // Devolve null se não houver nenhuma.
-router.get('/proxima', (req, res) => {
+router.get('/proxima', async (req, res) => {
   const hoje = hojeNoFuso();
-  // Datas AAAA-MM-DD podem ser comparadas como texto: "2026-12-05" < "2027-11-07"
-  const meta = db
-    .prepare(
-      `SELECT ${CAMPOS} FROM metas
-       WHERE usuario_id = ? AND data_prova >= ?
-       ORDER BY data_prova, id LIMIT 1`,
-    )
-    .get(req.usuario.id, hoje);
+  const meta = await db.um(
+    `SELECT ${CAMPOS} FROM metas
+     WHERE usuario_id = ? AND data_prova >= ?
+     ORDER BY data_prova, id LIMIT 1`,
+    [req.usuario.id, hoje],
+  );
   res.json(meta ? formatar(meta, hoje) : null);
 });
 
 // POST /metas  { titulo, data_prova, curso?, instituicao?, nota_corte? }
-router.post('/', (req, res) => {
+router.post('/', async (req, res) => {
   const { erro, dados } = validarMeta(req.body, false);
   if (erro) return res.status(400).json({ erro });
 
-  const resultado = db
-    .prepare(
-      `INSERT INTO metas (usuario_id, titulo, data_prova, curso, instituicao, nota_corte)
-       VALUES (?, ?, ?, ?, ?, ?)`,
-    )
-    .run(
-      req.usuario.id,
-      dados.titulo,
-      dados.data_prova,
-      dados.curso ?? null,
-      dados.instituicao ?? null,
-      dados.nota_corte ?? null,
-    );
+  const meta = await db.um(
+    `INSERT INTO metas (usuario_id, titulo, data_prova, curso, instituicao, nota_corte)
+     VALUES (?, ?, ?, ?, ?, ?) RETURNING ${CAMPOS}`,
+    [req.usuario.id, dados.titulo, dados.data_prova, dados.curso ?? null, dados.instituicao ?? null, dados.nota_corte ?? null],
+  );
 
-  res.status(201).json(formatar(buscarMetaDoUsuario(resultado.lastInsertRowid, req.usuario.id)));
+  res.status(201).json(formatar(meta));
 });
 
 // PATCH /metas/:id → atualiza só os campos enviados
-router.patch('/:id', (req, res) => {
+router.patch('/:id', async (req, res) => {
   const id = Number(req.params.id);
-  const atual = buscarMetaDoUsuario(id, req.usuario.id);
+  const atual = await buscarMetaDoUsuario(id, req.usuario.id);
   if (!atual) return res.status(404).json({ erro: 'Meta não encontrada.' });
 
   const { erro, dados } = validarMeta(req.body, true);
@@ -132,22 +122,21 @@ router.patch('/:id', (req, res) => {
   // Junta o que já existia com o que mudou (o que vem depois sobrescreve)
   const meta = { ...atual, ...dados };
 
-  db.prepare(
+  await db.executar(
     `UPDATE metas SET titulo = ?, data_prova = ?, curso = ?, instituicao = ?, nota_corte = ?
      WHERE id = ?`,
-  ).run(meta.titulo, meta.data_prova, meta.curso, meta.instituicao, meta.nota_corte, id);
+    [meta.titulo, meta.data_prova, meta.curso, meta.instituicao, meta.nota_corte, id],
+  );
 
-  res.json(formatar(buscarMetaDoUsuario(id, req.usuario.id)));
+  res.json(formatar(await buscarMetaDoUsuario(id, req.usuario.id)));
 });
 
 // DELETE /metas/:id
-router.delete('/:id', (req, res) => {
+router.delete('/:id', async (req, res) => {
   const id = Number(req.params.id);
-  const resultado = db
-    .prepare('DELETE FROM metas WHERE id = ? AND usuario_id = ?')
-    .run(id, req.usuario.id);
+  const apagadas = await db.executar('DELETE FROM metas WHERE id = ? AND usuario_id = ?', [id, req.usuario.id]);
 
-  if (resultado.changes === 0) return res.status(404).json({ erro: 'Meta não encontrada.' });
+  if (apagadas === 0) return res.status(404).json({ erro: 'Meta não encontrada.' });
   res.status(204).send();
 });
 

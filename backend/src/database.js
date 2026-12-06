@@ -1,128 +1,171 @@
-import { DatabaseSync } from 'node:sqlite';
 import path from 'node:path';
+import pg from 'pg';
+import { PGlite } from '@electric-sql/pglite';
 
-// O banco SQLite é um único arquivo: backend/studyflow.db
-// (ele está no .gitignore, porque dados não vão para o GitHub)
-// Nos testes, DB_PATH vale ':memory:' — um banco que vive só na memória,
-// começa vazio e some ao final, sem tocar nos seus dados de verdade.
-const caminhoDoBanco = process.env.DB_PATH || path.join(import.meta.dirname, '..', 'studyflow.db');
+// O StudyFlow usa PostgreSQL, de dois jeitos:
+//
+// - PRODUÇÃO (DATABASE_URL definida): conecta num PostgreSQL de verdade (ex: Neon),
+//   usando o driver "pg" com um pool de conexões.
+// - DESENVOLVIMENTO e TESTES: usa o PGlite, um PostgreSQL completo compilado para
+//   WebAssembly que roda DENTRO do Node. Não precisa instalar nada no computador.
+//   Os dados ficam na pasta backend/dados (no .gitignore). Nos testes,
+//   BANCO_LOCAL = 'memory://': um banco na memória, vazio a cada arquivo de teste.
+//
+// Os dois falam o mesmo SQL, então as rotas não sabem (nem precisam saber) qual está em uso.
 
-const db = new DatabaseSync(caminhoDoBanco);
+// Como converter alguns tipos do Postgres para JavaScript.
+// Os números são os "OIDs", o código interno de cada tipo no Postgres.
+const CONVERSORES = {
+  1082: (valor) => valor, // DATE → fica como texto 'AAAA-MM-DD' (sem virar Date e sem problema de fuso)
+  20: Number, // BIGINT (resultado de COUNT e SUM) → número
+  1700: Number, // NUMERIC (resultado de ROUND) → número
+};
 
-// O SQLite só respeita chaves estrangeiras (FOREIGN KEY) se isso for ligado.
-db.exec('PRAGMA foreign_keys = ON');
+function criarConexao() {
+  if (process.env.DATABASE_URL) {
+    for (const [oid, converter] of Object.entries(CONVERSORES)) {
+      pg.types.setTypeParser(Number(oid), converter);
+    }
+    const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 5 });
+    return {
+      query: async (sql, parametros) => {
+        const resultado = await pool.query(sql, parametros);
+        return { rows: resultado.rows, afetadas: resultado.rowCount };
+      },
+      exec: (sql) => pool.query(sql),
+    };
+  }
 
-// Tabela de usuários
-// - email UNIQUE: o banco não deixa dois usuários com o mesmo e-mail
-// - senha_hash: NUNCA guardamos a senha, só o "hash" dela (ver routes/auth.js)
-// - papel: 'aluno' (padrão) ou 'admin' — usado na Fase 2 (cursinho)
-db.exec(`
+  const pasta = process.env.BANCO_LOCAL || path.join(import.meta.dirname, '..', 'dados');
+  const banco = new PGlite(pasta, { parsers: CONVERSORES });
+  return {
+    query: async (sql, parametros) => {
+      const resultado = await banco.query(sql, parametros);
+      return { rows: resultado.rows, afetadas: resultado.affectedRows ?? 0 };
+    },
+    exec: (sql) => banco.exec(sql),
+  };
+}
+
+const conexao = criarConexao();
+
+// As consultas do projeto usam "?" (mais fácil de ler e de montar filtros).
+// O Postgres espera $1, $2, $3... então trocamos na hora de enviar.
+// Os VALORES continuam indo separados do SQL: a proteção contra SQL Injection é a mesma.
+function numerarParametros(sql) {
+  let contador = 0;
+  return sql.replace(/\?/g, () => `$${++contador}`);
+}
+
+// Um id inválido na URL (ex: /materias/abc) vira NaN. Mandamos null no lugar:
+// "id = null" não encontra nada, e a rota responde 404 como esperado.
+const limpar = (parametros) => parametros.map((p) => (Number.isNaN(p) ? null : p));
+
+async function query(sql, parametros = []) {
+  return conexao.query(numerarParametros(sql), limpar(parametros));
+}
+
+// Funções usadas pelas rotas
+const db = {
+  // Todas as linhas
+  todos: async (sql, parametros) => (await query(sql, parametros)).rows,
+  // A primeira linha (ou undefined se não houver)
+  um: async (sql, parametros) => (await query(sql, parametros)).rows[0],
+  // INSERT/UPDATE/DELETE: devolve quantas linhas foram afetadas
+  executar: async (sql, parametros) => (await query(sql, parametros)).afetadas,
+};
+
+// ---------- Criação das tabelas ----------
+//
+// Diferenças em relação à versão SQLite do projeto:
+// - id: GENERATED ALWAYS AS IDENTITY (o jeito moderno do Postgres de numerar sozinho)
+// - datas: tipo DATE de verdade (o banco recusa '2026-02-30')
+// - verdadeiro/falso: tipo BOOLEAN (no SQLite era 0/1)
+// - números com vírgula: DOUBLE PRECISION
+//
+// Comentários sobre cada tabela:
+// - usuarios: email UNIQUE; senha_hash (nunca a senha); papel 'aluno' ou 'admin' (Fase 2)
+// - materias / metas / tarefas / sessoes_estudo pertencem ao usuário (ON DELETE CASCADE)
+// - avaliacoes e conteudos pertencem à matéria (CASCADE: sem matéria não fazem sentido)
+// - tarefas e sessoes_estudo têm matéria OPCIONAL (ON DELETE SET NULL: continuam existindo)
+// - avaliacoes: formato genérico "valor_obtido de valor_maximo" (prova 7,5/10, simulado 30/45,
+//   redação 840/1000), com peso para a média ponderada; os CHECKs recusam valores impossíveis
+// - campos calculados (dias restantes, atrasada, percentual) NÃO são guardados
+await conexao.exec(`
   CREATE TABLE IF NOT EXISTS usuarios (
-    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    id         INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     nome       TEXT NOT NULL,
     email      TEXT NOT NULL UNIQUE,
     senha_hash TEXT NOT NULL,
     papel      TEXT NOT NULL DEFAULT 'aluno' CHECK (papel IN ('aluno', 'admin')),
-    criado_em  TEXT NOT NULL DEFAULT (datetime('now'))
-  )
-`);
+    criado_em  TIMESTAMPTZ NOT NULL DEFAULT now()
+  );
 
-// Tabela de matérias: cada matéria pertence a um usuário (usuario_id).
-// - FOREIGN KEY: usuario_id precisa ser o id de um usuário que existe
-// - ON DELETE CASCADE: se o usuário for apagado, as matérias dele também são
-db.exec(`
   CREATE TABLE IF NOT EXISTS materias (
-    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    id         INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     nome       TEXT NOT NULL,
     usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE
-  )
-`);
+  );
 
-// Tabela de avaliações: provas, trabalhos, simulados e redações.
-// O formato genérico (valor_obtido de valor_maximo) serve para todos:
-//   prova 7,5 de 10 · simulado 30 de 45 · redação 840 de 1000
-// - peso: usado na média ponderada (uma prova pode valer mais que um trabalho)
-// - data: texto no formato AAAA-MM-DD, que o SQLite consegue ordenar e comparar
-// - CHECK: o próprio banco recusa valores impossíveis (ex: 12 de 10)
-db.exec(`
   CREATE TABLE IF NOT EXISTS avaliacoes (
-    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    id           INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     materia_id   INTEGER NOT NULL REFERENCES materias(id) ON DELETE CASCADE,
     tipo         TEXT NOT NULL CHECK (tipo IN ('prova', 'trabalho', 'simulado', 'redacao')),
     titulo       TEXT NOT NULL,
-    valor_obtido REAL NOT NULL,
-    valor_maximo REAL NOT NULL CHECK (valor_maximo > 0),
-    peso         REAL NOT NULL DEFAULT 1 CHECK (peso > 0),
-    data         TEXT NOT NULL,
+    valor_obtido DOUBLE PRECISION NOT NULL,
+    valor_maximo DOUBLE PRECISION NOT NULL CHECK (valor_maximo > 0),
+    peso         DOUBLE PRECISION NOT NULL DEFAULT 1 CHECK (peso > 0),
+    data         DATE NOT NULL,
     CHECK (valor_obtido >= 0 AND valor_obtido <= valor_maximo)
-  )
-`);
+  );
 
-// Tabela de conteúdos: o checklist de tópicos de cada matéria.
-// - revisado: o SQLite não tem tipo verdadeiro/falso, então usamos 0 (não) e 1 (sim)
-// - revisado_em: data em que foi marcado como revisado (null se ainda não foi)
-db.exec(`
   CREATE TABLE IF NOT EXISTS conteudos (
-    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    id          INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     materia_id  INTEGER NOT NULL REFERENCES materias(id) ON DELETE CASCADE,
     titulo      TEXT NOT NULL,
-    revisado    INTEGER NOT NULL DEFAULT 0 CHECK (revisado IN (0, 1)),
-    revisado_em TEXT
-  )
-`);
+    revisado    BOOLEAN NOT NULL DEFAULT false,
+    revisado_em DATE
+  );
 
-// Tabela de metas: o objetivo do aluno, como "ENEM 2027".
-// A meta pertence ao USUÁRIO (não a uma matéria), porque vale para todas.
-// - curso, instituicao e nota_corte são opcionais (podem ficar null)
-// - os dias restantes NÃO são guardados: mudam todo dia, então são calculados
-db.exec(`
   CREATE TABLE IF NOT EXISTS metas (
-    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    id          INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     usuario_id  INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
     titulo      TEXT NOT NULL,
-    data_prova  TEXT NOT NULL,
+    data_prova  DATE NOT NULL,
     curso       TEXT,
     instituicao TEXT,
-    nota_corte  REAL CHECK (nota_corte IS NULL OR nota_corte >= 0)
-  )
-`);
+    nota_corte  DOUBLE PRECISION CHECK (nota_corte IS NULL OR nota_corte >= 0)
+  );
 
-// Tabela de tarefas: "Resolver lista 3", "Ler capítulo 5"...
-// - usuario_id: o dono da tarefa (direto, porque a matéria é opcional)
-// - materia_id: opcional. ON DELETE SET NULL: se a matéria for apagada,
-//   a tarefa continua existindo, só que sem matéria (diferente das avaliações,
-//   que não fazem sentido sem a matéria e por isso usam CASCADE)
-// - prazo: opcional, AAAA-MM-DD
-// - "atrasada" NÃO é guardado: é calculado comparando o prazo com hoje
-db.exec(`
   CREATE TABLE IF NOT EXISTS tarefas (
-    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    id           INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     usuario_id   INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
     materia_id   INTEGER REFERENCES materias(id) ON DELETE SET NULL,
     titulo       TEXT NOT NULL,
     descricao    TEXT,
-    prazo        TEXT,
+    prazo        DATE,
     prioridade   TEXT NOT NULL DEFAULT 'media' CHECK (prioridade IN ('baixa', 'media', 'alta')),
-    concluida    INTEGER NOT NULL DEFAULT 0 CHECK (concluida IN (0, 1)),
-    concluida_em TEXT
-  )
-`);
+    concluida    BOOLEAN NOT NULL DEFAULT false,
+    concluida_em DATE
+  );
 
-// Tabela de sessões de estudo: "estudei 50 minutos de Matemática hoje".
-// Guardamos a DURAÇÃO em minutos (número inteiro), e não horário de início/fim:
-// é mais simples de registrar e de somar. Um cronômetro no front-end pode
-// medir o tempo e enviar só os minutos.
-// - duracao_minutos: entre 1 e 1440 (24 horas)
-// - materia_id: opcional, com SET NULL (o tempo estudado não some se a matéria for apagada)
-db.exec(`
   CREATE TABLE IF NOT EXISTS sessoes_estudo (
-    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    id              INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     usuario_id      INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
     materia_id      INTEGER REFERENCES materias(id) ON DELETE SET NULL,
-    data            TEXT NOT NULL,
+    data            DATE NOT NULL,
     duracao_minutos INTEGER NOT NULL CHECK (duracao_minutos BETWEEN 1 AND 1440),
     observacao      TEXT
-  )
+  );
+
+  -- Índices nas colunas usadas para filtrar por dono: deixam as buscas rápidas
+  -- mesmo com muitos usuários
+  CREATE INDEX IF NOT EXISTS idx_materias_usuario ON materias (usuario_id);
+  CREATE INDEX IF NOT EXISTS idx_avaliacoes_materia ON avaliacoes (materia_id);
+  CREATE INDEX IF NOT EXISTS idx_conteudos_materia ON conteudos (materia_id);
+  CREATE INDEX IF NOT EXISTS idx_metas_usuario ON metas (usuario_id);
+  CREATE INDEX IF NOT EXISTS idx_tarefas_usuario ON tarefas (usuario_id);
+  CREATE INDEX IF NOT EXISTS idx_sessoes_usuario_data ON sessoes_estudo (usuario_id, data);
 `);
 
 export default db;

@@ -14,8 +14,8 @@ export async function criarUsuarioLogado(nome = 'Aluno') {
   const email = `${nome.toLowerCase()}${contador}@teste.com`;
   const senha = 'senha-de-teste-123';
 
-  await api().post('/auth/cadastro').send({ nome, email, senha }).expect(201);
-  const login = await api().post('/auth/login').send({ email, senha }).expect(200);
+  await api().post('/api/auth/cadastro').send({ nome, email, senha }).expect(201);
+  const login = await api().post('/api/auth/login').send({ email, senha }).expect(200);
 
   return {
     usuario: login.body.usuario,
@@ -25,6 +25,6 @@ export async function criarUsuarioLogado(nome = 'Aluno') {
 
 // Atalho: cria uma matéria para o usuário e devolve o id dela
 export async function criarMateria(auth, nome = 'Matemática') {
-  const resposta = await api().post('/materias').set(auth).send({ nome }).expect(201);
+  const resposta = await api().post('/api/materias').set(auth).send({ nome }).expect(201);
   return resposta.body.id;
 }

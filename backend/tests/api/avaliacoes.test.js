@@ -27,10 +27,10 @@ describe('avaliações', () => {
       [avaliacao({ materia_id: matematica, valor_obtido: 840, valor_maximo: 1000, tipo: 'redacao' }), 84],
     ];
     for (const [corpo, esperado] of casos) {
-      const resposta = await api().post('/avaliacoes').set(ana.auth).send(corpo).expect(201);
+      const resposta = await api().post('/api/avaliacoes').set(ana.auth).send(corpo).expect(201);
       expect(resposta.body.percentual).toBe(esperado);
       expect(resposta.body.peso).toBe(1); // peso padrão
-      await api().delete(`/avaliacoes/${resposta.body.id}`).set(ana.auth).expect(204);
+      await api().delete(`/api/avaliacoes/${resposta.body.id}`).set(ana.auth).expect(204);
     }
   });
 
@@ -45,24 +45,24 @@ describe('avaliações', () => {
       avaliacao({}), // sem matéria
     ];
     for (const corpo of invalidos) {
-      await api().post('/avaliacoes').set(ana.auth).send(corpo).expect(400);
+      await api().post('/api/avaliacoes').set(ana.auth).send(corpo).expect(400);
     }
   });
 
   it('não deixa usar nem mexer em dados de outro usuário', async () => {
     const materiaBruno = await criarMateria(bruno.auth, 'Física');
-    await api().post('/avaliacoes').set(ana.auth).send(avaliacao({ materia_id: materiaBruno })).expect(404);
+    await api().post('/api/avaliacoes').set(ana.auth).send(avaliacao({ materia_id: materiaBruno })).expect(404);
 
-    const daAna = await api().post('/avaliacoes').set(ana.auth).send(avaliacao({ materia_id: matematica }));
-    await api().delete(`/avaliacoes/${daAna.body.id}`).set(bruno.auth).expect(404);
+    const daAna = await api().post('/api/avaliacoes').set(ana.auth).send(avaliacao({ materia_id: matematica }));
+    await api().delete(`/api/avaliacoes/${daAna.body.id}`).set(bruno.auth).expect(404);
     // Ana também não pode "mover" a avaliação para a matéria do Bruno
     await api()
-      .put(`/avaliacoes/${daAna.body.id}`)
+      .put(`/api/avaliacoes/${daAna.body.id}`)
       .set(ana.auth)
       .send(avaliacao({ materia_id: materiaBruno }))
       .expect(404);
 
-    await api().delete(`/avaliacoes/${daAna.body.id}`).set(ana.auth).expect(204);
+    await api().delete(`/api/avaliacoes/${daAna.body.id}`).set(ana.auth).expect(204);
   });
 });
 
@@ -77,17 +77,17 @@ describe('GET /desempenho', () => {
       avaliacao({ materia_id: historia, valor_obtido: 30, valor_maximo: 45, tipo: 'simulado' }),
     ];
     for (const corpo of notas) {
-      await api().post('/avaliacoes').set(ana.auth).send(corpo).expect(201);
+      await api().post('/api/avaliacoes').set(ana.auth).send(corpo).expect(201);
     }
 
     // 4 conteúdos, 1 revisado → 25%
     for (const titulo of ['A', 'B', 'C', 'D']) {
-      await api().post('/conteudos').set(ana.auth).send({ materia_id: historia, titulo }).expect(201);
+      await api().post('/api/conteudos').set(ana.auth).send({ materia_id: historia, titulo }).expect(201);
     }
-    const conteudos = await api().get(`/conteudos?materia_id=${historia}`).set(ana.auth);
-    await api().patch(`/conteudos/${conteudos.body[0].id}`).set(ana.auth).send({ revisado: true }).expect(200);
+    const conteudos = await api().get(`/api/conteudos?materia_id=${historia}`).set(ana.auth);
+    await api().patch(`/api/conteudos/${conteudos.body[0].id}`).set(ana.auth).send({ revisado: true }).expect(200);
 
-    const resposta = await api().get('/desempenho').set(ana.auth).expect(200);
+    const resposta = await api().get('/api/desempenho').set(ana.auth).expect(200);
     const linha = resposta.body.find((m) => m.materia_id === historia);
 
     expect(linha).toMatchObject({
@@ -103,11 +103,11 @@ describe('GET /desempenho', () => {
 
   it('apagar a matéria apaga as avaliações dela (CASCADE)', async () => {
     const temporaria = await criarMateria(ana.auth, 'Temporária');
-    await api().post('/avaliacoes').set(ana.auth).send(avaliacao({ materia_id: temporaria })).expect(201);
+    await api().post('/api/avaliacoes').set(ana.auth).send(avaliacao({ materia_id: temporaria })).expect(201);
 
-    await api().delete(`/materias/${temporaria}`).set(ana.auth).expect(204);
+    await api().delete(`/api/materias/${temporaria}`).set(ana.auth).expect(204);
 
-    const lista = await api().get('/avaliacoes').set(ana.auth);
+    const lista = await api().get('/api/avaliacoes').set(ana.auth);
     expect(lista.body.some((a) => a.materia_id === temporaria)).toBe(false);
   });
 });

@@ -1,16 +1,22 @@
+import { lazy } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router';
 import { AuthProvider } from './contexts/AuthContext.jsx';
 import { RotaProtegida, RotaPublica } from './components/Rotas.jsx';
 import Layout from './components/Layout.jsx';
 import Login from './pages/Login.jsx';
 import Cadastro from './pages/Cadastro.jsx';
-import Painel from './pages/Painel.jsx';
-import Materias from './pages/Materias.jsx';
-import MateriaDetalhe from './pages/MateriaDetalhe.jsx';
-import Tarefas from './pages/Tarefas.jsx';
-import Estudo from './pages/Estudo.jsx';
-import Metas from './pages/Metas.jsx';
-import Calendario from './pages/Calendario.jsx';
+
+// LAZY LOADING: cada página vira um arquivo JavaScript separado, baixado só
+// quando o aluno abre aquela página. Assim a primeira visita (tela de login)
+// não precisa baixar o código dos gráficos (Recharts), que é grande.
+// O <Suspense> que mostra "Carregando…" enquanto isso fica no Layout.
+const Painel = lazy(() => import('./pages/Painel.jsx'));
+const Materias = lazy(() => import('./pages/Materias.jsx'));
+const MateriaDetalhe = lazy(() => import('./pages/MateriaDetalhe.jsx'));
+const Tarefas = lazy(() => import('./pages/Tarefas.jsx'));
+const Estudo = lazy(() => import('./pages/Estudo.jsx'));
+const Metas = lazy(() => import('./pages/Metas.jsx'));
+const Calendario = lazy(() => import('./pages/Calendario.jsx'));
 
 // ROTEAMENTO: cada endereço (URL) mostra uma página diferente,
 // sem recarregar o site (isso é uma SPA: Single Page Application).

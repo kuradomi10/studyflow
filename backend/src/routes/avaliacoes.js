@@ -14,7 +14,7 @@ const TIPOS = ['prova', 'trabalho', 'simulado', 'redacao'];
 const CAMPOS = `
   a.id, a.materia_id, m.nome AS materia, a.tipo, a.titulo,
   a.valor_obtido, a.valor_maximo, a.peso, a.data,
-  ROUND(a.valor_obtido * 100.0 / a.valor_maximo, 1) AS percentual
+  ROUND((a.valor_obtido * 100 / a.valor_maximo)::numeric, 1) AS percentual
 `;
 
 function ehNumero(valor) {
@@ -47,18 +47,17 @@ function validarAvaliacao(corpo) {
 
 // JOIN: junta cada avaliação com a sua matéria, para saber quem é o dono
 function buscarAvaliacaoDoUsuario(id, usuarioId) {
-  return db
-    .prepare(
-      `SELECT ${CAMPOS} FROM avaliacoes a
-       JOIN materias m ON m.id = a.materia_id
-       WHERE a.id = ? AND m.usuario_id = ?`,
-    )
-    .get(id, usuarioId);
+  return db.um(
+    `SELECT ${CAMPOS} FROM avaliacoes a
+     JOIN materias m ON m.id = a.materia_id
+     WHERE a.id = ? AND m.usuario_id = ?`,
+    [id, usuarioId],
+  );
 }
 
 // GET /avaliacoes            → todas as avaliações do usuário
 // GET /avaliacoes?materia_id=3 → só as de uma matéria
-router.get('/', (req, res) => {
+router.get('/', async (req, res) => {
   let sql = `SELECT ${CAMPOS} FROM avaliacoes a
              JOIN materias m ON m.id = a.materia_id
              WHERE m.usuario_id = ?`;
@@ -70,32 +69,31 @@ router.get('/', (req, res) => {
   }
 
   sql += ' ORDER BY a.data, a.id';
-  res.json(db.prepare(sql).all(...parametros));
+  res.json(await db.todos(sql, parametros));
 });
 
 // POST /avaliacoes
-router.post('/', (req, res) => {
+router.post('/', async (req, res) => {
   const { erro, dados } = validarAvaliacao(req.body);
   if (erro) return res.status(400).json({ erro });
 
-  if (!materiaEhDoUsuario(dados.materia_id, req.usuario.id)) {
+  if (!(await materiaEhDoUsuario(dados.materia_id, req.usuario.id))) {
     return res.status(404).json({ erro: 'Matéria não encontrada.' });
   }
 
-  const resultado = db
-    .prepare(
-      `INSERT INTO avaliacoes (materia_id, tipo, titulo, valor_obtido, valor_maximo, peso, data)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    )
-    .run(dados.materia_id, dados.tipo, dados.titulo, dados.valor_obtido, dados.valor_maximo, dados.peso, dados.data);
+  const { id } = await db.um(
+    `INSERT INTO avaliacoes (materia_id, tipo, titulo, valor_obtido, valor_maximo, peso, data)
+     VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+    [dados.materia_id, dados.tipo, dados.titulo, dados.valor_obtido, dados.valor_maximo, dados.peso, dados.data],
+  );
 
-  res.status(201).json(buscarAvaliacaoDoUsuario(resultado.lastInsertRowid, req.usuario.id));
+  res.status(201).json(await buscarAvaliacaoDoUsuario(id, req.usuario.id));
 });
 
 // PUT /avaliacoes/:id  → substitui todos os campos da avaliação
-router.put('/:id', (req, res) => {
+router.put('/:id', async (req, res) => {
   const id = Number(req.params.id);
-  if (!buscarAvaliacaoDoUsuario(id, req.usuario.id)) {
+  if (!(await buscarAvaliacaoDoUsuario(id, req.usuario.id))) {
     return res.status(404).json({ erro: 'Avaliação não encontrada.' });
   }
 
@@ -103,27 +101,28 @@ router.put('/:id', (req, res) => {
   if (erro) return res.status(400).json({ erro });
 
   // Impede mover a avaliação para a matéria de outra pessoa
-  if (!materiaEhDoUsuario(dados.materia_id, req.usuario.id)) {
+  if (!(await materiaEhDoUsuario(dados.materia_id, req.usuario.id))) {
     return res.status(404).json({ erro: 'Matéria não encontrada.' });
   }
 
-  db.prepare(
+  await db.executar(
     `UPDATE avaliacoes
      SET materia_id = ?, tipo = ?, titulo = ?, valor_obtido = ?, valor_maximo = ?, peso = ?, data = ?
      WHERE id = ?`,
-  ).run(dados.materia_id, dados.tipo, dados.titulo, dados.valor_obtido, dados.valor_maximo, dados.peso, dados.data, id);
+    [dados.materia_id, dados.tipo, dados.titulo, dados.valor_obtido, dados.valor_maximo, dados.peso, dados.data, id],
+  );
 
-  res.json(buscarAvaliacaoDoUsuario(id, req.usuario.id));
+  res.json(await buscarAvaliacaoDoUsuario(id, req.usuario.id));
 });
 
 // DELETE /avaliacoes/:id
-router.delete('/:id', (req, res) => {
+router.delete('/:id', async (req, res) => {
   const id = Number(req.params.id);
-  if (!buscarAvaliacaoDoUsuario(id, req.usuario.id)) {
+  if (!(await buscarAvaliacaoDoUsuario(id, req.usuario.id))) {
     return res.status(404).json({ erro: 'Avaliação não encontrada.' });
   }
 
-  db.prepare('DELETE FROM avaliacoes WHERE id = ?').run(id);
+  await db.executar('DELETE FROM avaliacoes WHERE id = ?', [id]);
   res.status(204).send();
 });
 

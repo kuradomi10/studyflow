@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { NavLink, Outlet } from 'react-router';
 import { useAuth } from '../contexts/useAuth.js';
 
@@ -35,7 +36,10 @@ export default function Layout() {
       </header>
 
       <main className="conteudo">
-        <Outlet />
+        {/* Enquanto o arquivo da página é baixado (lazy loading), o menu continua na tela */}
+        <Suspense fallback={<p className="sec">Carregando…</p>}>
+          <Outlet />
+        </Suspense>
       </main>
     </div>
   );

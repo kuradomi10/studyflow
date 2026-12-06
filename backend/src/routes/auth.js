@@ -1,10 +1,21 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
+import { rateLimit } from 'express-rate-limit';
 import db from '../database.js';
 import { autenticar } from '../middlewares/autenticar.js';
 
 const router = Router();
+
+// Limite de tentativas: no máximo 20 cadastros/logins a cada 15 minutos por endereço IP.
+// Atrapalha quem tenta adivinhar senhas testando milhares de combinações.
+// (Desligado nos testes, que fazem muitos logins seguidos de propósito.)
+const limiteDeTentativas = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 20,
+  skip: () => process.env.NODE_ENV === 'test',
+  message: { erro: 'Muitas tentativas. Espere alguns minutos e tente de novo.' },
+});
 
 const TAMANHO_MINIMO_SENHA = 8;
 
@@ -19,7 +30,7 @@ function usuarioPublico(usuario) {
 }
 
 // POST /auth/cadastro  { nome, email, senha }
-router.post('/cadastro', (req, res) => {
+router.post('/cadastro', limiteDeTentativas, async (req, res) => {
   const nome = req.body?.nome;
   const email = req.body?.email?.trim().toLowerCase();
   const senha = req.body?.senha;
@@ -34,33 +45,33 @@ router.post('/cadastro', (req, res) => {
     return res.status(400).json({ erro: `A senha precisa ter pelo menos ${TAMANHO_MINIMO_SENHA} caracteres.` });
   }
 
-  const jaExiste = db.prepare('SELECT id FROM usuarios WHERE email = ?').get(email);
+  const jaExiste = await db.um('SELECT id FROM usuarios WHERE email = ?', [email]);
   if (jaExiste) {
     return res.status(409).json({ erro: 'Este e-mail já está cadastrado.' });
   }
 
   // hash: transforma a senha num texto embaralhado que não pode ser revertido.
   // O 10 é o "custo": quanto maior, mais lento (e mais difícil de quebrar).
-  const senhaHash = bcrypt.hashSync(senha, 10);
+  const senhaHash = await bcrypt.hash(senha, 10);
 
-  const resultado = db
-    .prepare('INSERT INTO usuarios (nome, email, senha_hash) VALUES (?, ?, ?)')
-    .run(nome.trim(), email, senhaHash);
-
-  const usuario = db.prepare('SELECT * FROM usuarios WHERE id = ?').get(resultado.lastInsertRowid);
+  // RETURNING: o Postgres devolve a linha criada, sem precisar de outra consulta
+  const usuario = await db.um(
+    'INSERT INTO usuarios (nome, email, senha_hash) VALUES (?, ?, ?) RETURNING *',
+    [nome.trim(), email, senhaHash],
+  );
   res.status(201).json(usuarioPublico(usuario));
 });
 
 // POST /auth/login  { email, senha }  →  { token, usuario }
-router.post('/login', (req, res) => {
+router.post('/login', limiteDeTentativas, async (req, res) => {
   const email = req.body?.email?.trim().toLowerCase();
   const senha = req.body?.senha;
 
-  const usuario = db.prepare('SELECT * FROM usuarios WHERE email = ?').get(email ?? '');
+  const usuario = await db.um('SELECT * FROM usuarios WHERE email = ?', [email ?? '']);
 
   // A mesma mensagem para "e-mail não existe" e "senha errada":
   // assim um atacante não descobre quais e-mails estão cadastrados.
-  if (!usuario || typeof senha !== 'string' || !bcrypt.compareSync(senha, usuario.senha_hash)) {
+  if (!usuario || typeof senha !== 'string' || !(await bcrypt.compare(senha, usuario.senha_hash))) {
     return res.status(401).json({ erro: 'E-mail ou senha inválidos.' });
   }
 
@@ -74,8 +85,8 @@ router.post('/login', (req, res) => {
 });
 
 // GET /auth/eu  →  dados do usuário logado (rota protegida)
-router.get('/eu', autenticar, (req, res) => {
-  const usuario = db.prepare('SELECT * FROM usuarios WHERE id = ?').get(req.usuario.id);
+router.get('/eu', autenticar, async (req, res) => {
+  const usuario = await db.um('SELECT * FROM usuarios WHERE id = ?', [req.usuario.id]);
   if (!usuario) {
     return res.status(401).json({ erro: 'Usuário não encontrado.' });
   }

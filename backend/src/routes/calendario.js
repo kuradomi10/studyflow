@@ -21,7 +21,7 @@ function limitesDoMes(mes) {
 
 // GET /calendario?mes=AAAA-MM  → tudo o que acontece no mês, num formato único.
 // Padrão: o mês atual. Junta 4 fontes: metas (provas), avaliações, tarefas e sessões de estudo.
-router.get('/', (req, res) => {
+router.get('/', async (req, res) => {
   const mes = req.query.mes ?? hojeNoFuso().slice(0, 7);
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(mes)) {
     return res.status(400).json({ erro: 'O mês deve estar no formato AAAA-MM (ex: 2026-12).' });
@@ -30,24 +30,24 @@ router.get('/', (req, res) => {
   const { de, ate } = limitesDoMes(mes);
   const parametros = [req.usuario.id, de, ate];
 
-  const metas = db
-    .prepare(
+  const metas = (
+    await db.todos(
       `SELECT id, titulo, data_prova AS data, curso
        FROM metas WHERE usuario_id = ? AND data_prova BETWEEN ? AND ?`,
+      parametros,
     )
-    .all(...parametros)
-    .map((m) => ({ tipo: 'meta', id: m.id, data: m.data, titulo: m.titulo, detalhe: m.curso }));
+  ).map((m) => ({ tipo: 'meta', id: m.id, data: m.data, titulo: m.titulo, detalhe: m.curso }));
 
   // Avaliações pertencem a uma matéria; a matéria é que pertence ao usuário (JOIN)
-  const avaliacoes = db
-    .prepare(
+  const avaliacoes = (
+    await db.todos(
       `SELECT a.id, a.titulo, a.data, a.tipo, a.valor_obtido, a.valor_maximo, m.nome AS materia
        FROM avaliacoes a
        JOIN materias m ON m.id = a.materia_id
        WHERE m.usuario_id = ? AND a.data BETWEEN ? AND ?`,
+      parametros,
     )
-    .all(...parametros)
-    .map((a) => ({
+  ).map((a) => ({
       tipo: 'avaliacao',
       id: a.id,
       data: a.data,
@@ -56,34 +56,34 @@ router.get('/', (req, res) => {
       detalhe: `${a.valor_obtido} / ${a.valor_maximo}`,
     }));
 
-  const tarefas = db
-    .prepare(
+  const tarefas = (
+    await db.todos(
       `SELECT t.id, t.titulo, t.prazo AS data, t.prioridade, t.concluida, m.nome AS materia
        FROM tarefas t
        LEFT JOIN materias m ON m.id = t.materia_id
        WHERE t.usuario_id = ? AND t.prazo BETWEEN ? AND ?`,
+      parametros,
     )
-    .all(...parametros)
-    .map((t) => ({
+  ).map((t) => ({
       tipo: 'tarefa',
       id: t.id,
       data: t.data,
       titulo: t.titulo,
       materia: t.materia,
       prioridade: t.prioridade,
-      concluida: t.concluida === 1,
+      concluida: t.concluida,
     }));
 
   // Sessões viram UM evento por dia, com o total estudado (senão o dia fica poluído)
-  const estudo = db
-    .prepare(
+  const estudo = (
+    await db.todos(
       `SELECT data, SUM(duracao_minutos) AS minutos, COUNT(*) AS sessoes
        FROM sessoes_estudo
        WHERE usuario_id = ? AND data BETWEEN ? AND ?
        GROUP BY data`,
+      parametros,
     )
-    .all(...parametros)
-    .map((s) => ({
+  ).map((s) => ({
       tipo: 'estudo',
       data: s.data,
       titulo: `Estudou ${formatarMinutos(s.minutos)}`,

@@ -11,25 +11,25 @@ beforeAll(async () => {
   const matematica = await criarMateria(ana.auth, 'Matemática');
 
   // Tudo em fevereiro de 2028 (ano bissexto: o mês tem 29 dias)
-  await api().post('/metas').set(ana.auth).send({ titulo: 'Simulado geral', data_prova: '2028-02-10' }).expect(201);
+  await api().post('/api/metas').set(ana.auth).send({ titulo: 'Simulado geral', data_prova: '2028-02-10' }).expect(201);
   await api()
-    .post('/avaliacoes')
+    .post('/api/avaliacoes')
     .set(ana.auth)
     .send({ materia_id: matematica, tipo: 'prova', titulo: 'Prova 1', valor_obtido: 8, valor_maximo: 10, data: '2028-02-10' })
     .expect(201);
   await api()
-    .post('/tarefas')
+    .post('/api/tarefas')
     .set(ana.auth)
     .send({ titulo: 'Lista 4', prazo: '2028-02-29', prioridade: 'alta', materia_id: matematica })
     .expect(201);
   // Fora do mês: não deve aparecer
-  await api().post('/tarefas').set(ana.auth).send({ titulo: 'Março', prazo: '2028-03-01' }).expect(201);
-  await api().post('/tarefas').set(ana.auth).send({ titulo: 'Sem prazo' }).expect(201);
+  await api().post('/api/tarefas').set(ana.auth).send({ titulo: 'Março', prazo: '2028-03-01' }).expect(201);
+  await api().post('/api/tarefas').set(ana.auth).send({ titulo: 'Sem prazo' }).expect(201);
 });
 
 describe('calendário', () => {
   it('junta metas, avaliações e tarefas do mês, em ordem de data e importância', async () => {
-    const { body } = await api().get('/calendario?mes=2028-02').set(ana.auth).expect(200);
+    const { body } = await api().get('/api/calendario?mes=2028-02').set(ana.auth).expect(200);
 
     expect(body).toMatchObject({ mes: '2028-02', de: '2028-02-01', ate: '2028-02-29' });
     expect(body.eventos.map((e) => [e.data, e.tipo, e.titulo])).toEqual([
@@ -43,11 +43,11 @@ describe('calendário', () => {
 
   it('agrupa as sessões de estudo do mesmo dia em um evento só', async () => {
     const hoje = hojeNoFuso();
-    await api().post('/sessoes').set(ana.auth).send({ duracao_minutos: 50 }).expect(201);
-    await api().post('/sessoes').set(ana.auth).send({ duracao_minutos: 40 }).expect(201);
+    await api().post('/api/sessoes').set(ana.auth).send({ duracao_minutos: 50 }).expect(201);
+    await api().post('/api/sessoes').set(ana.auth).send({ duracao_minutos: 40 }).expect(201);
 
     // Sem ?mes → mês atual
-    const { body } = await api().get('/calendario').set(ana.auth).expect(200);
+    const { body } = await api().get('/api/calendario').set(ana.auth).expect(200);
     expect(body.mes).toBe(hoje.slice(0, 7));
     const estudo = body.eventos.filter((e) => e.tipo === 'estudo');
     expect(estudo).toEqual([
@@ -56,19 +56,19 @@ describe('calendário', () => {
   });
 
   it('calcula o fim de dezembro virando o ano', async () => {
-    const { body } = await api().get('/calendario?mes=2027-12').set(ana.auth).expect(200);
+    const { body } = await api().get('/api/calendario?mes=2027-12').set(ana.auth).expect(200);
     expect(body.ate).toBe('2027-12-31');
   });
 
   it('não mostra eventos de outro usuário', async () => {
-    const { body } = await api().get('/calendario?mes=2028-02').set(bruno.auth).expect(200);
+    const { body } = await api().get('/api/calendario?mes=2028-02').set(bruno.auth).expect(200);
     expect(body.eventos).toEqual([]);
   });
 
   it('recusa mês inválido e pedido sem login', async () => {
     for (const mes of ['2028-13', '2028-2', 'fevereiro']) {
-      await api().get(`/calendario?mes=${mes}`).set(ana.auth).expect(400);
+      await api().get(`/api/calendario?mes=${mes}`).set(ana.auth).expect(400);
     }
-    await api().get('/calendario').expect(401);
+    await api().get('/api/calendario').expect(401);
   });
 });

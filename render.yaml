@@ -1,0 +1,26 @@
+# Blueprint do Render: descreve como publicar o StudyFlow.
+# Um único serviço entrega o site (React já construído) e a API (/api).
+# O banco é um PostgreSQL externo (ex: Neon), informado em DATABASE_URL.
+services:
+  - type: web
+    name: studyflow
+    runtime: node
+    plan: free
+    region: virginia
+    # Instala a API (sem ferramentas de desenvolvimento) e constrói o site
+    buildCommand: >-
+      cd backend && npm ci --omit=dev &&
+      cd ../frontend && npm ci --include=dev && npm run build
+    startCommand: cd backend && npm start
+    healthCheckPath: /api
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      # O Render gera um segredo aleatório na criação
+      - key: JWT_SECRET
+        generateValue: true
+      # Colado na hora de criar o serviço (vem do Neon); nunca vai para o GitHub
+      - key: DATABASE_URL
+        sync: false

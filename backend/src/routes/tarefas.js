@@ -30,10 +30,10 @@ const ORDEM = `
            t.id
 `;
 
-// Converte 0/1 em true/false e acrescenta os campos calculados
+// Acrescenta os campos calculados
 function formatar(tarefa, hoje = hojeNoFuso()) {
   if (!tarefa) return tarefa;
-  const concluida = tarefa.concluida === 1;
+  const { concluida } = tarefa;
   const diasParaPrazo = tarefa.prazo ? diasEntre(hoje, tarefa.prazo) : null;
 
   return {
@@ -103,14 +103,14 @@ function validarTarefa(corpo, parcial) {
 }
 
 function buscarTarefaDoUsuario(id, usuarioId) {
-  return db.prepare(`${SELECT_TAREFAS} WHERE t.id = ? AND t.usuario_id = ?`).get(id, usuarioId);
+  return db.um(`${SELECT_TAREFAS} WHERE t.id = ? AND t.usuario_id = ?`, [id, usuarioId]);
 }
 
 // GET /tarefas
 // Filtros opcionais (podem ser combinados):
 //   ?materia_id=1  ?concluida=true|false  ?prioridade=alta
 //   ?periodo=atrasadas | hoje | semana (hoje + 6 dias)
-router.get('/', (req, res) => {
+router.get('/', async (req, res) => {
   const hoje = hojeNoFuso();
   const condicoes = ['t.usuario_id = ?'];
   const parametros = [req.usuario.id];
@@ -122,7 +122,7 @@ router.get('/', (req, res) => {
   }
   if (concluida === 'true' || concluida === 'false') {
     condicoes.push('t.concluida = ?');
-    parametros.push(concluida === 'true' ? 1 : 0);
+    parametros.push(concluida === 'true');
   }
   if (prioridade !== undefined) {
     if (!PRIORIDADES.includes(prioridade)) {
@@ -136,7 +136,7 @@ router.get('/', (req, res) => {
       return res.status(400).json({ erro: `O período deve ser: ${PERIODOS.join(', ')}.` });
     }
     if (periodo === 'atrasadas') {
-      condicoes.push('t.concluida = 0 AND t.prazo < ?');
+      condicoes.push('NOT t.concluida AND t.prazo < ?');
       parametros.push(hoje);
     } else if (periodo === 'hoje') {
       condicoes.push('t.prazo = ?');
@@ -150,49 +150,48 @@ router.get('/', (req, res) => {
   // As condições são textos FIXOS escritos aqui no código; os valores do usuário
   // vão sempre nos "?" — por isso montar o SQL assim continua seguro.
   const sql = `${SELECT_TAREFAS} WHERE ${condicoes.join(' AND ')} ${ORDEM}`;
-  res.json(db.prepare(sql).all(...parametros).map((t) => formatar(t, hoje)));
+  res.json((await db.todos(sql, parametros)).map((t) => formatar(t, hoje)));
 });
 
 // POST /tarefas  { titulo, descricao?, prazo?, prioridade?, materia_id? }
-router.post('/', (req, res) => {
+router.post('/', async (req, res) => {
   const { erro, dados } = validarTarefa(req.body, false);
   if (erro) return res.status(400).json({ erro });
 
-  if (dados.materia_id != null && !materiaEhDoUsuario(dados.materia_id, req.usuario.id)) {
+  if (dados.materia_id != null && !(await materiaEhDoUsuario(dados.materia_id, req.usuario.id))) {
     return res.status(404).json({ erro: 'Matéria não encontrada.' });
   }
 
   const concluida = dados.concluida ?? false;
-  const resultado = db
-    .prepare(
-      `INSERT INTO tarefas (usuario_id, materia_id, titulo, descricao, prazo, prioridade, concluida, concluida_em)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-    )
-    .run(
+  const { id } = await db.um(
+    `INSERT INTO tarefas (usuario_id, materia_id, titulo, descricao, prazo, prioridade, concluida, concluida_em)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+    [
       req.usuario.id,
       dados.materia_id ?? null,
       dados.titulo,
       dados.descricao ?? null,
       dados.prazo ?? null,
       dados.prioridade ?? 'media',
-      concluida ? 1 : 0,
+      concluida,
       concluida ? hojeNoFuso() : null,
-    );
+    ],
+  );
 
-  res.status(201).json(formatar(buscarTarefaDoUsuario(resultado.lastInsertRowid, req.usuario.id)));
+  res.status(201).json(formatar(await buscarTarefaDoUsuario(id, req.usuario.id)));
 });
 
 // PATCH /tarefas/:id → atualiza só os campos enviados
 // Ex: marcar como feita → { "concluida": true }
-router.patch('/:id', (req, res) => {
+router.patch('/:id', async (req, res) => {
   const id = Number(req.params.id);
-  const atual = formatar(buscarTarefaDoUsuario(id, req.usuario.id));
+  const atual = formatar(await buscarTarefaDoUsuario(id, req.usuario.id));
   if (!atual) return res.status(404).json({ erro: 'Tarefa não encontrada.' });
 
   const { erro, dados } = validarTarefa(req.body, true);
   if (erro) return res.status(400).json({ erro });
 
-  if (dados.materia_id != null && !materiaEhDoUsuario(dados.materia_id, req.usuario.id)) {
+  if (dados.materia_id != null && !(await materiaEhDoUsuario(dados.materia_id, req.usuario.id))) {
     return res.status(404).json({ erro: 'Matéria não encontrada.' });
   }
 
@@ -204,32 +203,22 @@ router.patch('/:id', (req, res) => {
     concluidaEm = atual.concluida ? atual.concluida_em : hojeNoFuso();
   }
 
-  db.prepare(
+  await db.executar(
     `UPDATE tarefas
      SET materia_id = ?, titulo = ?, descricao = ?, prazo = ?, prioridade = ?, concluida = ?, concluida_em = ?
      WHERE id = ?`,
-  ).run(
-    tarefa.materia_id,
-    tarefa.titulo,
-    tarefa.descricao,
-    tarefa.prazo,
-    tarefa.prioridade,
-    tarefa.concluida ? 1 : 0,
-    concluidaEm,
-    id,
+    [tarefa.materia_id, tarefa.titulo, tarefa.descricao, tarefa.prazo, tarefa.prioridade, tarefa.concluida, concluidaEm, id],
   );
 
-  res.json(formatar(buscarTarefaDoUsuario(id, req.usuario.id)));
+  res.json(formatar(await buscarTarefaDoUsuario(id, req.usuario.id)));
 });
 
 // DELETE /tarefas/:id
-router.delete('/:id', (req, res) => {
+router.delete('/:id', async (req, res) => {
   const id = Number(req.params.id);
-  const resultado = db
-    .prepare('DELETE FROM tarefas WHERE id = ? AND usuario_id = ?')
-    .run(id, req.usuario.id);
+  const apagadas = await db.executar('DELETE FROM tarefas WHERE id = ? AND usuario_id = ?', [id, req.usuario.id]);
 
-  if (resultado.changes === 0) return res.status(404).json({ erro: 'Tarefa não encontrada.' });
+  if (apagadas === 0) return res.status(404).json({ erro: 'Tarefa não encontrada.' });
   res.status(204).send();
 });
 

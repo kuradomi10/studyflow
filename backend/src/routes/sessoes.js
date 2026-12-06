@@ -78,11 +78,11 @@ function validarSessao(corpo, parcial, hoje) {
 }
 
 function buscarSessaoDoUsuario(id, usuarioId) {
-  return db.prepare(`${SELECT_SESSOES} WHERE s.id = ? AND s.usuario_id = ?`).get(id, usuarioId);
+  return db.um(`${SELECT_SESSOES} WHERE s.id = ? AND s.usuario_id = ?`, [id, usuarioId]);
 }
 
 // GET /sessoes  → filtros opcionais: ?materia_id=  ?de=  ?ate=
-router.get('/', (req, res) => {
+router.get('/', async (req, res) => {
   const periodo = lerPeriodo(req.query, null);
   if (periodo.erro) return res.status(400).json({ erro: periodo.erro });
 
@@ -103,11 +103,11 @@ router.get('/', (req, res) => {
   }
 
   const sql = `${SELECT_SESSOES} WHERE ${condicoes.join(' AND ')} ORDER BY s.data DESC, s.id DESC`;
-  res.json(db.prepare(sql).all(...parametros).map(formatar));
+  res.json((await db.todos(sql, parametros)).map(formatar));
 });
 
 // GET /sessoes/resumo?de=&ate=  → padrão: os últimos 7 dias (hoje e os 6 anteriores)
-router.get('/resumo', (req, res) => {
+router.get('/resumo', async (req, res) => {
   const hoje = hojeNoFuso();
   const periodo = lerPeriodo(req.query, { de: somarDias(hoje, -6), ate: hoje });
   if (periodo.erro) return res.status(400).json({ erro: periodo.erro });
@@ -120,26 +120,25 @@ router.get('/resumo', (req, res) => {
 
   const parametros = [req.usuario.id, de, ate];
 
-  const porMateria = db
-    .prepare(
-      `SELECT s.materia_id, COALESCE(m.nome, 'Sem matéria') AS materia,
-              SUM(s.duracao_minutos) AS minutos
-       FROM sessoes_estudo s
-       LEFT JOIN materias m ON m.id = s.materia_id
-       WHERE s.usuario_id = ? AND s.data BETWEEN ? AND ?
-       GROUP BY s.materia_id
-       ORDER BY minutos DESC`,
-    )
-    .all(...parametros);
+  // No Postgres, toda coluna do SELECT que não é soma/contagem precisa estar no GROUP BY
+  const porMateria = await db.todos(
+    `SELECT s.materia_id, COALESCE(m.nome, 'Sem matéria') AS materia,
+            SUM(s.duracao_minutos) AS minutos
+     FROM sessoes_estudo s
+     LEFT JOIN materias m ON m.id = s.materia_id
+     WHERE s.usuario_id = ? AND s.data BETWEEN ? AND ?
+     GROUP BY s.materia_id, m.nome
+     ORDER BY minutos DESC`,
+    parametros,
+  );
 
-  const diasComEstudo = db
-    .prepare(
-      `SELECT data, SUM(duracao_minutos) AS minutos
-       FROM sessoes_estudo
-       WHERE usuario_id = ? AND data BETWEEN ? AND ?
-       GROUP BY data`,
-    )
-    .all(...parametros);
+  const diasComEstudo = await db.todos(
+    `SELECT data, SUM(duracao_minutos) AS minutos
+     FROM sessoes_estudo
+     WHERE usuario_id = ? AND data BETWEEN ? AND ?
+     GROUP BY data`,
+    parametros,
+  );
 
   // O banco só devolve os dias EM QUE houve estudo. Para o gráfico, precisamos
   // de TODOS os dias do período, com 0 nos dias sem estudo — senão eles somem
@@ -170,54 +169,55 @@ router.get('/resumo', (req, res) => {
 });
 
 // POST /sessoes  { duracao_minutos, data?, materia_id?, observacao? }
-router.post('/', (req, res) => {
+router.post('/', async (req, res) => {
   const hoje = hojeNoFuso();
   const { erro, dados } = validarSessao(req.body, false, hoje);
   if (erro) return res.status(400).json({ erro });
 
-  if (dados.materia_id != null && !materiaEhDoUsuario(dados.materia_id, req.usuario.id)) {
+  if (dados.materia_id != null && !(await materiaEhDoUsuario(dados.materia_id, req.usuario.id))) {
     return res.status(404).json({ erro: 'Matéria não encontrada.' });
   }
 
-  const resultado = db
-    .prepare(
-      `INSERT INTO sessoes_estudo (usuario_id, materia_id, data, duracao_minutos, observacao)
-       VALUES (?, ?, ?, ?, ?)`,
-    )
-    .run(req.usuario.id, dados.materia_id ?? null, dados.data ?? hoje, dados.duracao_minutos, dados.observacao ?? null);
+  const { id } = await db.um(
+    `INSERT INTO sessoes_estudo (usuario_id, materia_id, data, duracao_minutos, observacao)
+     VALUES (?, ?, ?, ?, ?) RETURNING id`,
+    [req.usuario.id, dados.materia_id ?? null, dados.data ?? hoje, dados.duracao_minutos, dados.observacao ?? null],
+  );
 
-  res.status(201).json(formatar(buscarSessaoDoUsuario(resultado.lastInsertRowid, req.usuario.id)));
+  res.status(201).json(formatar(await buscarSessaoDoUsuario(id, req.usuario.id)));
 });
 
 // PATCH /sessoes/:id → atualiza só os campos enviados
-router.patch('/:id', (req, res) => {
+router.patch('/:id', async (req, res) => {
   const id = Number(req.params.id);
-  const atual = buscarSessaoDoUsuario(id, req.usuario.id);
+  const atual = await buscarSessaoDoUsuario(id, req.usuario.id);
   if (!atual) return res.status(404).json({ erro: 'Sessão não encontrada.' });
 
   const { erro, dados } = validarSessao(req.body, true, hojeNoFuso());
   if (erro) return res.status(400).json({ erro });
 
-  if (dados.materia_id != null && !materiaEhDoUsuario(dados.materia_id, req.usuario.id)) {
+  if (dados.materia_id != null && !(await materiaEhDoUsuario(dados.materia_id, req.usuario.id))) {
     return res.status(404).json({ erro: 'Matéria não encontrada.' });
   }
 
   const sessao = { ...atual, ...dados };
-  db.prepare(
+  await db.executar(
     'UPDATE sessoes_estudo SET materia_id = ?, data = ?, duracao_minutos = ?, observacao = ? WHERE id = ?',
-  ).run(sessao.materia_id, sessao.data, sessao.duracao_minutos, sessao.observacao, id);
+    [sessao.materia_id, sessao.data, sessao.duracao_minutos, sessao.observacao, id],
+  );
 
-  res.json(formatar(buscarSessaoDoUsuario(id, req.usuario.id)));
+  res.json(formatar(await buscarSessaoDoUsuario(id, req.usuario.id)));
 });
 
 // DELETE /sessoes/:id
-router.delete('/:id', (req, res) => {
+router.delete('/:id', async (req, res) => {
   const id = Number(req.params.id);
-  const resultado = db
-    .prepare('DELETE FROM sessoes_estudo WHERE id = ? AND usuario_id = ?')
-    .run(id, req.usuario.id);
+  const apagadas = await db.executar('DELETE FROM sessoes_estudo WHERE id = ? AND usuario_id = ?', [
+    id,
+    req.usuario.id,
+  ]);
 
-  if (resultado.changes === 0) return res.status(404).json({ erro: 'Sessão não encontrada.' });
+  if (apagadas === 0) return res.status(404).json({ erro: 'Sessão não encontrada.' });
   res.status(204).send();
 });
 

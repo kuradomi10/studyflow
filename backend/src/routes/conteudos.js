@@ -2,36 +2,30 @@ import { Router } from 'express';
 import db from '../database.js';
 import { autenticar } from '../middlewares/autenticar.js';
 import { materiaEhDoUsuario } from '../utils/permissoes.js';
+import { hojeNoFuso } from '../utils/datas.js';
 
 const router = Router();
 router.use(autenticar);
 
 const CAMPOS = 'c.id, c.materia_id, m.nome AS materia, c.titulo, c.revisado, c.revisado_em';
 
-// O banco devolve revisado como 0 ou 1. Para o cliente, true/false é mais claro.
-function formatar(conteudo) {
-  return conteudo && { ...conteudo, revisado: conteudo.revisado === 1 };
-}
-
 function tituloEhValido(titulo) {
   return typeof titulo === 'string' && titulo.trim() !== '';
 }
 
 function buscarConteudoDoUsuario(id, usuarioId) {
-  const conteudo = db
-    .prepare(
-      `SELECT ${CAMPOS} FROM conteudos c
-       JOIN materias m ON m.id = c.materia_id
-       WHERE c.id = ? AND m.usuario_id = ?`,
-    )
-    .get(id, usuarioId);
-  return formatar(conteudo);
+  return db.um(
+    `SELECT ${CAMPOS} FROM conteudos c
+     JOIN materias m ON m.id = c.materia_id
+     WHERE c.id = ? AND m.usuario_id = ?`,
+    [id, usuarioId],
+  );
 }
 
 // GET /conteudos                → todos os conteúdos do usuário
 // GET /conteudos?materia_id=1   → só os de uma matéria
 // GET /conteudos?revisado=false → só o que ainda falta revisar
-router.get('/', (req, res) => {
+router.get('/', async (req, res) => {
   let sql = `SELECT ${CAMPOS} FROM conteudos c
              JOIN materias m ON m.id = c.materia_id
              WHERE m.usuario_id = ?`;
@@ -43,15 +37,15 @@ router.get('/', (req, res) => {
   }
   if (req.query.revisado === 'true' || req.query.revisado === 'false') {
     sql += ' AND c.revisado = ?';
-    parametros.push(req.query.revisado === 'true' ? 1 : 0);
+    parametros.push(req.query.revisado === 'true');
   }
 
   sql += ' ORDER BY m.nome, c.id';
-  res.json(db.prepare(sql).all(...parametros).map(formatar));
+  res.json(await db.todos(sql, parametros));
 });
 
 // POST /conteudos  { materia_id, titulo }
-router.post('/', (req, res) => {
+router.post('/', async (req, res) => {
   const materiaId = req.body?.materia_id;
   const titulo = req.body?.titulo;
 
@@ -61,23 +55,24 @@ router.post('/', (req, res) => {
   if (!tituloEhValido(titulo)) {
     return res.status(400).json({ erro: 'O título do conteúdo é obrigatório.' });
   }
-  if (!materiaEhDoUsuario(materiaId, req.usuario.id)) {
+  if (!(await materiaEhDoUsuario(materiaId, req.usuario.id))) {
     return res.status(404).json({ erro: 'Matéria não encontrada.' });
   }
 
-  const resultado = db
-    .prepare('INSERT INTO conteudos (materia_id, titulo) VALUES (?, ?)')
-    .run(materiaId, titulo.trim());
+  const { id } = await db.um('INSERT INTO conteudos (materia_id, titulo) VALUES (?, ?) RETURNING id', [
+    materiaId,
+    titulo.trim(),
+  ]);
 
-  res.status(201).json(buscarConteudoDoUsuario(resultado.lastInsertRowid, req.usuario.id));
+  res.status(201).json(await buscarConteudoDoUsuario(id, req.usuario.id));
 });
 
 // PATCH /conteudos/:id  { titulo?, revisado? }
 // PATCH = atualização PARCIAL: só muda os campos enviados.
 // (No PUT das avaliações era preciso mandar tudo; aqui basta { "revisado": true }.)
-router.patch('/:id', (req, res) => {
+router.patch('/:id', async (req, res) => {
   const id = Number(req.params.id);
-  const atual = buscarConteudoDoUsuario(id, req.usuario.id);
+  const atual = await buscarConteudoDoUsuario(id, req.usuario.id);
   if (!atual) {
     return res.status(404).json({ erro: 'Conteúdo não encontrado.' });
   }
@@ -100,27 +95,27 @@ router.patch('/:id', (req, res) => {
   // mantém a data antiga se já estava revisado; limpa se desmarcar.
   let revisadoEm = null;
   if (novoRevisado) {
-    revisadoEm = atual.revisado ? atual.revisado_em : new Date().toISOString().slice(0, 10);
+    revisadoEm = atual.revisado ? atual.revisado_em : hojeNoFuso();
   }
 
-  db.prepare('UPDATE conteudos SET titulo = ?, revisado = ?, revisado_em = ? WHERE id = ?').run(
+  await db.executar('UPDATE conteudos SET titulo = ?, revisado = ?, revisado_em = ? WHERE id = ?', [
     novoTitulo,
-    novoRevisado ? 1 : 0,
+    novoRevisado,
     revisadoEm,
     id,
-  );
+  ]);
 
-  res.json(buscarConteudoDoUsuario(id, req.usuario.id));
+  res.json(await buscarConteudoDoUsuario(id, req.usuario.id));
 });
 
 // DELETE /conteudos/:id
-router.delete('/:id', (req, res) => {
+router.delete('/:id', async (req, res) => {
   const id = Number(req.params.id);
-  if (!buscarConteudoDoUsuario(id, req.usuario.id)) {
+  if (!(await buscarConteudoDoUsuario(id, req.usuario.id))) {
     return res.status(404).json({ erro: 'Conteúdo não encontrado.' });
   }
 
-  db.prepare('DELETE FROM conteudos WHERE id = ?').run(id);
+  await db.executar('DELETE FROM conteudos WHERE id = ?', [id]);
   res.status(204).send();
 });
 
