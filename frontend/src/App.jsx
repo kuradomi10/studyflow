@@ -20,6 +20,9 @@ const Calendario = lazy(() => import('./pages/Calendario.jsx'));
 const ConfirmarEmail = lazy(() => import('./pages/ConfirmarEmail.jsx'));
 const EsqueciSenha = lazy(() => import('./pages/EsqueciSenha.jsx'));
 const RedefinirSenha = lazy(() => import('./pages/RedefinirSenha.jsx'));
+const Cursos = lazy(() => import('./pages/cursos/Cursos.jsx'));
+const Curso = lazy(() => import('./pages/cursos/Curso.jsx'));
+const Aula = lazy(() => import('./pages/cursos/Aula.jsx'));
 const AdminCursos = lazy(() => import('./pages/admin/AdminCursos.jsx'));
 const AdminCurso = lazy(() => import('./pages/admin/AdminCurso.jsx'));
 
@@ -50,6 +53,9 @@ export default function App() {
             <Route path="/estudo" element={<Estudo />} />
             <Route path="/metas" element={<Metas />} />
             <Route path="/calendario" element={<Calendario />} />
+            <Route path="/cursos" element={<Cursos />} />
+            <Route path="/cursos/:id" element={<Curso />} />
+            <Route path="/aulas/:id" element={<Aula />} />
             <Route path="/admin/cursos" element={<RotaAdmin><AdminCursos /></RotaAdmin>} />
             <Route path="/admin/cursos/:id" element={<RotaAdmin><AdminCurso /></RotaAdmin>} />
           </Route>

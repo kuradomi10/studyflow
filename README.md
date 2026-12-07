@@ -30,9 +30,9 @@ O site está no plano gratuito do Render: se ninguém acessou nos últimos 15 mi
 
 ### Fase 2 – Cursinho
 
-- [x] Perfis de acesso: aluno e administrador (API)
+- [x] Perfis de acesso: aluno e administrador
 - [x] Administrador cria cursos, módulos e aulas (com reordenação, rascunho e publicação)
-- [x] Aluno acompanha o próprio progresso nas aulas (API; telas em andamento)
+- [x] Aluno assiste às aulas (vídeo do YouTube + texto) e acompanha o próprio progresso
 
 ### Fase 3 – Estudo com IA
 

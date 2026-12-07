@@ -1,11 +1,14 @@
 import { Suspense } from 'react';
-import { NavLink, Outlet } from 'react-router';
+import { NavLink, Outlet, useLocation } from 'react-router';
 import { useAuth } from '../contexts/useAuth.js';
 
 // Estrutura comum a todas as páginas de quem está logado:
 // barra do topo com o menu + o conteúdo da página atual (<Outlet />).
 export default function Layout() {
   const { usuario, sair } = useAuth();
+  // Dentro de uma aula (/aulas/3), o item "Cursos" do menu continua marcado
+  const { pathname } = useLocation();
+  const emCursos = pathname.startsWith('/aulas/');
 
   return (
     <div className="app">
@@ -25,6 +28,9 @@ export default function Layout() {
           <NavLink to="/estudo">Estudo</NavLink>
           <NavLink to="/calendario">Calendário</NavLink>
           <NavLink to="/metas">Metas</NavLink>
+          <NavLink to="/cursos" className={({ isActive }) => (isActive || emCursos ? 'active' : '')}>
+            Cursos
+          </NavLink>
           {/* O link só aparece para administradores */}
           {usuario.papel === 'admin' && <NavLink to="/admin/cursos">Admin</NavLink>}
         </nav>
